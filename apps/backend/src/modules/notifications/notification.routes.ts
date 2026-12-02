@@ -7,6 +7,21 @@ import { registerSseClient } from "./notification.service";
 
 const router = Router();
 
+/**
+ * @swagger
+ * /api/v1/events/stream:
+ *   get:
+ *     summary: Subscribe to real-time schedule updates over Server-Sent Events (SSE)
+ *     tags: [Events]
+ *     parameters:
+ *       - in: query
+ *         name: token
+ *         schema: { type: string }
+ *         description: JWT token (or pass Authorization Bearer header)
+ *     responses:
+ *       200: { description: SSE event stream }
+ *       401: { description: Authentication required }
+ */
 router.get(
     "/stream",
     async (req: Request, res: Response, next: NextFunction): Promise<void> => {
