@@ -1,0 +1,19 @@
+{
+  "name": "@ot-broker/backend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "test": "tsx --test tests/integration.test.ts",
+    "test:watch": "jest --watch",
+    "bootstrap:admin": "tsx src/scripts/bootstrapAdmin.ts"
+  },
+  "dependencies": {
+    "@ot-broker/scheduling-rules": "*"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^10.1.2"
+  }
+}

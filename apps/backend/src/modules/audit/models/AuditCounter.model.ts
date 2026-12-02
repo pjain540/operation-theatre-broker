@@ -1,0 +1,28 @@
+import mongoose, { Document, Schema } from "mongoose";
+
+export interface IAuditCounter extends Document<string> {
+    _id: string;
+    seq: number;
+}
+
+const auditCounterSchema = new Schema<IAuditCounter>(
+    {
+        _id: {
+            type: String,
+            required: true
+        },
+        seq: {
+            type: Number,
+            required: true,
+            default: 0
+        }
+    },
+    { versionKey: false }
+);
+
+const AuditCounter = mongoose.model<IAuditCounter>(
+    "AuditCounter",
+    auditCounterSchema
+);
+
+export default AuditCounter;
