@@ -8,6 +8,7 @@ import {
 } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import { RefreshButton } from "../components/RefreshButton";
 
 type ResourceStatus = "ACTIVE" | "INACTIVE" | "MAINTENANCE";
 
@@ -104,15 +105,18 @@ const ResourcesPage: React.FC = () => {
 
             <div className="page-header">
                 <h1 className="page-title">Resources Management</h1>
-                {canWrite && (
-                    <button
-                        type="button"
-                        className="btn btn-primary"
-                        onClick={() => setShowAdd((v) => !v)}
-                    >
-                        {showAdd ? "Close" : "+ Add Resource"}
-                    </button>
-                )}
+                <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                    <RefreshButton queryKeys={[["resources"]]} />
+                    {canWrite && (
+                        <button
+                            type="button"
+                            className="btn btn-primary"
+                            onClick={() => setShowAdd((v) => !v)}
+                        >
+                            {showAdd ? "Close" : "+ Add Resource"}
+                        </button>
+                    )}
+                </div>
             </div>
 
             <div className="page-content">

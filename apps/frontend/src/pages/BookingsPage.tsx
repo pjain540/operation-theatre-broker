@@ -9,6 +9,7 @@ import {
 } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import { RefreshButton } from "../components/RefreshButton";
 
 const STATUS_TABS: Array<"ALL" | BookingStatus> = [
     "ALL",
@@ -100,11 +101,14 @@ const BookingsPage: React.FC = () => {
         <div>
             <div className="page-header">
                 <h1 className="page-title">Bookings</h1>
-                {canWrite && (
-                    <Link className="btn btn-primary" to="/bookings/new">
-                        + New Booking
-                    </Link>
-                )}
+                <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                    <RefreshButton queryKeys={[["bookings"], ["resources"]]} />
+                    {canWrite && (
+                        <Link className="btn btn-primary" to="/bookings/new">
+                            + New Booking
+                        </Link>
+                    )}
+                </div>
             </div>
 
             <div className="page-content">

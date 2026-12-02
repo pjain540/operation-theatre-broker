@@ -16,6 +16,7 @@ import {
     ZoomLevel
 } from "../components/ResourceTimeline";
 import { WhatIfPanel } from "../components/WhatIfPanel";
+import { RefreshButton } from "../components/RefreshButton";
 
 const TIMEZONES = [
     "UTC",
@@ -156,6 +157,7 @@ const TimelinePage: React.FC = () => {
                     <span className="pill pill-CONFIRMED">
                         Stream: {streamStatus}
                     </span>
+                    <RefreshButton queryKeys={[["bookings"], ["resources"]]} />
                     {canWrite && (
                         <Link className="btn btn-primary" to="/bookings/new">
                             + New Booking

@@ -1,6 +1,7 @@
 
 import { Request, Response, NextFunction } from "express";
 import bcrypt from "bcryptjs";
+import crypto from "crypto";
 
 import User from "../users/models/User.model";
 import { UserRole } from "../users/user.types";
@@ -191,6 +192,14 @@ export const updateUserStatus = async (
             throw new ApiError(400, "Invalid user ID");
         }
 
+        const existing = await User.findById(userId);
+        if (!existing) {
+            throw new ApiError(404, "User not found");
+        }
+        if (existing.isAdmin && !Boolean(isActive)) {
+            throw new ApiError(400, "Admin accounts cannot be deactivated");
+        }
+
         const user = await User.findByIdAndUpdate(
             userId,
             { $set: { isActive: Boolean(isActive) } },
@@ -212,6 +221,181 @@ export const updateUserStatus = async (
                 isActive: user.isActive,
                 isAdmin: user.isAdmin
             }
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const updateUser = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+): Promise<void> => {
+    try {
+        const { userId } = req.params;
+        const { name, email } = req.body;
+
+        if (!Types.ObjectId.isValid(userId as string)) {
+            throw new ApiError(400, "Invalid user ID");
+        }
+
+        const updates: Record<string, unknown> = {};
+        if (typeof name === "string" && name.trim().length >= 2) {
+            updates.name = name.trim();
+        }
+        if (typeof email === "string" && email.trim().length > 0) {
+            const normalizedEmail = email.trim().toLowerCase();
+            const dup = await User.findOne({
+                email: normalizedEmail,
+                _id: { $ne: userId }
+            });
+            if (dup) {
+                throw new ApiError(409, "Email is already in use");
+            }
+            updates.email = normalizedEmail;
+        }
+
+        if (Object.keys(updates).length === 0) {
+            throw new ApiError(400, "No valid fields provided to update");
+        }
+
+        const user = await User.findByIdAndUpdate(
+            userId,
+            { $set: updates },
+            { new: true }
+        );
+
+        if (!user) {
+            throw new ApiError(404, "User not found");
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "User updated successfully",
+            data: {
+                _id: user._id,
+                name: user.name,
+                email: user.email,
+                roles: user.roles,
+                isActive: user.isActive,
+                isAdmin: user.isAdmin
+            }
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const deleteUser = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+): Promise<void> => {
+    try {
+        const { userId } = req.params;
+
+        if (!Types.ObjectId.isValid(userId as string)) {
+            throw new ApiError(400, "Invalid user ID");
+        }
+
+        const existing = await User.findById(userId);
+        if (!existing) {
+            throw new ApiError(404, "User not found");
+        }
+        if (existing.isAdmin) {
+            throw new ApiError(400, "Admin accounts cannot be deleted");
+        }
+
+        await User.deleteOne({ _id: existing._id });
+
+        res.status(200).json({
+            success: true,
+            message: "User deleted successfully"
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const forgotPassword = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+): Promise<void> => {
+    try {
+        const { email } = req.body;
+        const user = await User.findOne({ email });
+
+        if (!user || !user.isActive) {
+            // Return generic 200 to prevent account enumeration.
+            res.status(200).json({
+                success: true,
+                message:
+                    "If an active account exists for that email, a reset token has been generated."
+            });
+            return;
+        }
+
+        const rawToken = crypto.randomBytes(24).toString("hex");
+        const tokenHash = crypto
+            .createHash("sha256")
+            .update(rawToken, "utf8")
+            .digest("hex");
+
+        user.resetPasswordTokenHash = tokenHash;
+        user.resetPasswordExpiresAt = new Date(Date.now() + 15 * 60_000);
+        await user.save();
+
+        logger.info("Password reset token generated", {
+            userId: user._id.toString()
+        });
+
+        res.status(200).json({
+            success: true,
+            message: "Reset token generated (valid for 15 minutes).",
+            data: {
+                resetToken: rawToken
+            }
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const resetPassword = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+): Promise<void> => {
+    try {
+        const { token, newPassword } = req.body;
+        const tokenHash = crypto
+            .createHash("sha256")
+            .update(String(token), "utf8")
+            .digest("hex");
+
+        const user = await User.findOne({
+            resetPasswordTokenHash: tokenHash,
+            resetPasswordExpiresAt: { $gt: new Date() }
+        }).select("+resetPasswordTokenHash +resetPasswordExpiresAt");
+
+        if (!user) {
+            throw new ApiError(400, "Invalid or expired password reset token");
+        }
+
+        user.password = await bcrypt.hash(newPassword, 12);
+        user.resetPasswordTokenHash = undefined;
+        user.resetPasswordExpiresAt = undefined;
+        await user.save();
+
+        logger.info("Password reset completed", {
+            userId: user._id.toString()
+        });
+
+        res.status(200).json({
+            success: true,
+            message: "Password has been reset successfully. You can now sign in."
         });
     } catch (error) {
         next(error);

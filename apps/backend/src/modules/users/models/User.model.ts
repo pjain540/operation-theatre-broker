@@ -9,6 +9,8 @@ export interface IUser extends Document {
     roles: UserRole[];
     isActive: boolean;
     isAdmin: boolean;
+    resetPasswordTokenHash?: string;
+    resetPasswordExpiresAt?: Date;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -48,6 +50,14 @@ const userSchema = new Schema<IUser>(
         isAdmin: {
             type: Boolean,
             default: false
+        },
+        resetPasswordTokenHash: {
+            type: String,
+            select: false
+        },
+        resetPasswordExpiresAt: {
+            type: Date,
+            select: false
         }
     },
     {

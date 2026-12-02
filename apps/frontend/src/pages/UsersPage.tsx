@@ -1,14 +1,17 @@
 import React, { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+    apiDeleteUser,
     apiFetchUsers,
     apiRegisterUser,
+    apiUpdateUser,
     apiUpdateUserRoles,
     apiUpdateUserStatus
 } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
-import { UserRole } from "../types/api";
+import { RefreshButton } from "../components/RefreshButton";
+import { UserDto, UserRole } from "../types/api";
 
 const ALL_ROLES: UserRole[] = [
     "SCHEDULER",
@@ -25,6 +28,9 @@ const UsersPage: React.FC = () => {
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [editingId, setEditingId] = useState<string | null>(null);
+    const [editName, setEditName] = useState("");
+    const [editEmail, setEditEmail] = useState("");
     const [error, setError] = useState<string | null>(null);
 
     const usersQuery = useQuery({
@@ -47,6 +53,49 @@ const UsersPage: React.FC = () => {
         } catch (err) {
             const msg =
                 err instanceof Error ? err.message : "Failed to create user";
+            setError(msg);
+            toast.error(msg);
+        }
+    };
+
+    const startEdit = (u: UserDto) => {
+        setEditingId(u._id);
+        setEditName(u.name);
+        setEditEmail(u.email);
+    };
+
+    const handleSaveEdit = async (userId: string) => {
+        if (!token) return;
+        setError(null);
+        try {
+            await apiUpdateUser(token, userId, {
+                name: editName,
+                email: editEmail
+            });
+            toast.success("User updated.");
+            setEditingId(null);
+            await queryClient.invalidateQueries({ queryKey: ["users"] });
+        } catch (err) {
+            const msg =
+                err instanceof Error ? err.message : "Failed to update user";
+            setError(msg);
+            toast.error(msg);
+        }
+    };
+
+    const handleDeleteUser = async (u: UserDto) => {
+        if (!token) return;
+        if (!window.confirm(`Delete user "${u.name}" (${u.email})?`)) {
+            return;
+        }
+        setError(null);
+        try {
+            await apiDeleteUser(token, u._id);
+            toast.warn(`User "${u.name}" deleted.`);
+            await queryClient.invalidateQueries({ queryKey: ["users"] });
+        } catch (err) {
+            const msg =
+                err instanceof Error ? err.message : "Failed to delete user";
             setError(msg);
             toast.error(msg);
         }
@@ -90,13 +139,16 @@ const UsersPage: React.FC = () => {
         <div>
             <div className="page-header">
                 <h1 className="page-title">User Management</h1>
-                <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => setShowAdd((v) => !v)}
-                >
-                    {showAdd ? "Close" : "+ Add User"}
-                </button>
+                <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                    <RefreshButton queryKeys={[["users"]]} />
+                    <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => setShowAdd((v) => !v)}
+                    >
+                        {showAdd ? "Close" : "+ Add User"}
+                    </button>
+                </div>
             </div>
 
             <div className="page-content">
@@ -167,68 +219,167 @@ const UsersPage: React.FC = () => {
                             </tr>
                         </thead>
                         <tbody>
-                            {(usersQuery.data ?? []).map((u) => (
-                                <tr key={u._id}>
-                                    <td>
-                                        <strong>{u.name}</strong>
-                                        {u.isAdmin && (
-                                            <span
-                                                className="pill pill-ELECTIVE"
-                                                style={{ marginLeft: 8 }}
+                            {(usersQuery.data ?? []).map((u) => {
+                                const isEditing = editingId === u._id;
+                                return (
+                                    <tr key={u._id}>
+                                        <td>
+                                            {isEditing ? (
+                                                <input
+                                                    className="input"
+                                                    value={editName}
+                                                    onChange={(e) =>
+                                                        setEditName(
+                                                            e.target.value
+                                                        )
+                                                    }
+                                                />
+                                            ) : (
+                                                <>
+                                                    <strong>{u.name}</strong>
+                                                    {u.isAdmin && (
+                                                        <span
+                                                            className="pill pill-ELECTIVE"
+                                                            style={{
+                                                                marginLeft: 8
+                                                            }}
+                                                        >
+                                                            ADMIN
+                                                        </span>
+                                                    )}
+                                                </>
+                                            )}
+                                        </td>
+                                        <td>
+                                            {isEditing ? (
+                                                <input
+                                                    className="input"
+                                                    type="email"
+                                                    value={editEmail}
+                                                    onChange={(e) =>
+                                                        setEditEmail(
+                                                            e.target.value
+                                                        )
+                                                    }
+                                                />
+                                            ) : (
+                                                u.email
+                                            )}
+                                        </td>
+                                        <td>
+                                            <select
+                                                className="select"
+                                                style={{ maxWidth: 210 }}
+                                                value={
+                                                    u.roles[0] ?? "SCHEDULER"
+                                                }
+                                                onChange={(e) =>
+                                                    handleRoleChange(
+                                                        u._id,
+                                                        e.target
+                                                            .value as UserRole
+                                                    )
+                                                }
                                             >
-                                                ADMIN
-                                            </span>
-                                        )}
-                                    </td>
-                                    <td>{u.email}</td>
-                                    <td>
-                                        <select
-                                            className="select"
-                                            style={{ maxWidth: 210 }}
-                                            value={u.roles[0] ?? "SCHEDULER"}
-                                            onChange={(e) =>
-                                                handleRoleChange(
-                                                    u._id,
-                                                    e.target.value as UserRole
-                                                )
-                                            }
-                                        >
-                                            {ALL_ROLES.map((r) => (
-                                                <option key={r} value={r}>
-                                                    {r}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </td>
-                                    <td>
-                                        <span
-                                            className={`pill ${
-                                                u.isActive
-                                                    ? "pill-ACTIVE"
-                                                    : "pill-INACTIVE"
-                                            }`}
-                                        >
-                                            {u.isActive ? "Active" : "Inactive"}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <button
-                                            type="button"
-                                            className="btn"
-                                            onClick={() =>
-                                                handleToggleActive(
-                                                    u._id,
+                                                {ALL_ROLES.map((r) => (
+                                                    <option key={r} value={r}>
+                                                        {r}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <span
+                                                className={`pill ${
                                                     u.isActive
-                                                )
-                                            }
-                                        >
-                                            {u.isActive
-                                                ? "Deactivate"
-                                                : "Activate"}
-                                        </button>
-                                    </td>
-                                </tr>
-                            ))}
+                                                        ? "pill-ACTIVE"
+                                                        : "pill-INACTIVE"
+                                                }`}
+                                            >
+                                                {u.isActive
+                                                    ? "Active"
+                                                    : "Inactive"}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div
+                                                style={{
+                                                    display: "flex",
+                                                    gap: 6,
+                                                    flexWrap: "wrap"
+                                                }}
+                                            >
+                                                {isEditing ? (
+                                                    <>
+                                                        <button
+                                                            type="button"
+                                                            className="btn btn-primary"
+                                                            onClick={() =>
+                                                                handleSaveEdit(
+                                                                    u._id
+                                                                )
+                                                            }
+                                                        >
+                                                            Save
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            className="btn"
+                                                            onClick={() =>
+                                                                setEditingId(
+                                                                    null
+                                                                )
+                                                            }
+                                                        >
+                                                            Cancel
+                                                        </button>
+                                                    </>
+                                                ) : (
+                                                    <button
+                                                        type="button"
+                                                        className="btn"
+                                                        onClick={() =>
+                                                            startEdit(u)
+                                                        }
+                                                    >
+                                                        Edit
+                                                    </button>
+                                                )}
+
+                                                {!u.isAdmin && !isEditing && (
+                                                    <>
+                                                        <button
+                                                            type="button"
+                                                            className="btn"
+                                                            onClick={() =>
+                                                                handleToggleActive(
+                                                                    u._id,
+                                                                    u.isActive
+                                                                )
+                                                            }
+                                                        >
+                                                            {u.isActive
+                                                                ? "Deactivate"
+                                                                : "Activate"}
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            className="btn btn-danger"
+                                                            onClick={() =>
+                                                                handleDeleteUser(
+                                                                    u
+                                                                )
+                                                            }
+                                                        >
+                                                            Delete
+                                                        </button>
+                                                    </>
+                                                )}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
                         </tbody>
                     </table>
                 </div>

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiConfirmHold, apiFetchBookings } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import { RefreshButton } from "../components/RefreshButton";
 
 type HoldFilter = "ALL" | "HELD" | "EXPIRED" | "CONFIRMED";
 
@@ -66,6 +67,7 @@ const HoldsPage: React.FC = () => {
         <div>
             <div className="page-header">
                 <h1 className="page-title">Holds Management</h1>
+                <RefreshButton queryKeys={[["bookings"]]} />
             </div>
 
             <div className="page-content">

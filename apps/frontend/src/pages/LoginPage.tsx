@@ -1,21 +1,35 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { apiLogin, apiRegisterUser } from "../api/client";
+import {
+    apiForgotPassword,
+    apiLogin,
+    apiRegisterUser,
+    apiResetPassword
+} from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+
+type AuthMode = "login" | "register" | "forgot" | "reset";
 
 const LoginPage: React.FC = () => {
     const { login } = useAuth();
     const toast = useToast();
     const navigate = useNavigate();
-    const [mode, setMode] = useState<"login" | "register">("login");
+    const [mode, setMode] = useState<AuthMode>("login");
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [resetToken, setResetToken] = useState("");
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [info, setInfo] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
+
+    const switchMode = (next: AuthMode) => {
+        setError(null);
+        setInfo(null);
+        setMode(next);
+    };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -27,6 +41,22 @@ const LoginPage: React.FC = () => {
                 await apiRegisterUser({ name, email, password });
                 setInfo("Account created! You can now sign in.");
                 toast.success("Account created! Please sign in.");
+                setMode("login");
+            } else if (mode === "forgot") {
+                const res = await apiForgotPassword(email);
+                const generated = res.data?.resetToken ?? "";
+                if (generated) {
+                    setResetToken(generated);
+                }
+                setInfo(res.message);
+                toast.info(res.message);
+                setMode("reset");
+            } else if (mode === "reset") {
+                const res = await apiResetPassword(resetToken, password);
+                setInfo(res.message);
+                toast.success(res.message);
+                setPassword("");
+                setResetToken("");
                 setMode("login");
             } else {
                 const { token, user } = await apiLogin(email, password);
@@ -48,6 +78,24 @@ const LoginPage: React.FC = () => {
         }
     };
 
+    const heading =
+        mode === "login"
+            ? "Welcome Back"
+            : mode === "register"
+              ? "Create Account"
+              : mode === "forgot"
+                ? "Forgot Password"
+                : "Reset Password";
+
+    const subtitle =
+        mode === "login"
+            ? "Sign in to your hospital account"
+            : mode === "register"
+              ? "Register a new scheduler account"
+              : mode === "forgot"
+                ? "Enter your email to generate a reset token"
+                : "Enter your reset token and new password";
+
     return (
         <div className="login-shell">
             <div className="login-hero">
@@ -63,9 +111,7 @@ const LoginPage: React.FC = () => {
 
             <div className="login-form-pane">
                 <div className="login-card">
-                    <h2 style={{ margin: "0 0 6px" }}>
-                        {mode === "login" ? "Welcome Back" : "Create Account"}
-                    </h2>
+                    <h2 style={{ margin: "0 0 6px" }}>{heading}</h2>
                     <p
                         style={{
                             color: "var(--muted)",
@@ -73,9 +119,7 @@ const LoginPage: React.FC = () => {
                             margin: "0 0 20px"
                         }}
                     >
-                        {mode === "login"
-                            ? "Sign in to your hospital account"
-                            : "Register a new scheduler account"}
+                        {subtitle}
                     </p>
 
                     <form
@@ -108,103 +152,170 @@ const LoginPage: React.FC = () => {
                                 />
                             </div>
                         )}
-                        <div>
-                            <label
-                                style={{
-                                    fontSize: 12,
-                                    fontWeight: 600,
-                                    display: "block",
-                                    marginBottom: 4
-                                }}
-                            >
-                                Email address
-                            </label>
-                            <input
-                                className="input"
-                                type="email"
-                                placeholder="you@hospital.org"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                required
-                            />
-                        </div>
-                        <div>
-                            <label
-                                style={{
-                                    fontSize: 12,
-                                    fontWeight: 600,
-                                    display: "block",
-                                    marginBottom: 4
-                                }}
-                            >
-                                Password
-                            </label>
-                            <div style={{ position: "relative" }}>
-                                <input
-                                    className="input"
-                                    style={{ paddingRight: 38 }}
-                                    type={showPassword ? "text" : "password"}
-                                    placeholder="Enter password"
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    required
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => setShowPassword((v) => !v)}
-                                    aria-label={
-                                        showPassword
-                                            ? "Hide password"
-                                            : "Show password"
-                                    }
+
+                        {(mode === "login" ||
+                            mode === "register" ||
+                            mode === "forgot") && (
+                            <div>
+                                <label
                                     style={{
-                                        position: "absolute",
-                                        right: 8,
-                                        top: "50%",
-                                        transform: "translateY(-50%)",
-                                        background: "none",
-                                        border: "none",
-                                        cursor: "pointer",
-                                        color: "var(--muted)",
-                                        padding: 4,
-                                        display: "flex",
-                                        alignItems: "center"
+                                        fontSize: 12,
+                                        fontWeight: 600,
+                                        display: "block",
+                                        marginBottom: 4
                                     }}
                                 >
-                                    {showPassword ? (
-                                        <svg
-                                            width="16"
-                                            height="16"
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            strokeWidth="2"
-                                        >
-                                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
-                                            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
-                                            <line
-                                                x1="1"
-                                                y1="1"
-                                                x2="23"
-                                                y2="23"
-                                            />
-                                        </svg>
-                                    ) : (
-                                        <svg
-                                            width="16"
-                                            height="16"
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            strokeWidth="2"
-                                        >
-                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                                            <circle cx="12" cy="12" r="3" />
-                                        </svg>
-                                    )}
-                                </button>
+                                    Email address
+                                </label>
+                                <input
+                                    className="input"
+                                    type="email"
+                                    placeholder="you@hospital.org"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    required
+                                />
                             </div>
-                        </div>
+                        )}
+
+                        {mode === "reset" && (
+                            <div>
+                                <label
+                                    style={{
+                                        fontSize: 12,
+                                        fontWeight: 600,
+                                        display: "block",
+                                        marginBottom: 4
+                                    }}
+                                >
+                                    Reset Token
+                                </label>
+                                <input
+                                    className="input"
+                                    type="text"
+                                    placeholder="Paste 15-minute reset token"
+                                    value={resetToken}
+                                    onChange={(e) =>
+                                        setResetToken(e.target.value)
+                                    }
+                                    required
+                                />
+                            </div>
+                        )}
+
+                        {(mode === "login" ||
+                            mode === "register" ||
+                            mode === "reset") && (
+                            <div>
+                                <div
+                                    style={{
+                                        display: "flex",
+                                        justifyContent: "space-between",
+                                        alignItems: "center",
+                                        marginBottom: 4
+                                    }}
+                                >
+                                    <label
+                                        style={{
+                                            fontSize: 12,
+                                            fontWeight: 600
+                                        }}
+                                    >
+                                        {mode === "reset"
+                                            ? "New Password"
+                                            : "Password"}
+                                    </label>
+                                    {mode === "login" && (
+                                        <button
+                                            type="button"
+                                            onClick={() => switchMode("forgot")}
+                                            style={{
+                                                background: "none",
+                                                border: "none",
+                                                color: "var(--primary)",
+                                                cursor: "pointer",
+                                                fontSize: 12,
+                                                fontWeight: 600,
+                                                padding: 0
+                                            }}
+                                        >
+                                            Forgot password?
+                                        </button>
+                                    )}
+                                </div>
+                                <div style={{ position: "relative" }}>
+                                    <input
+                                        className="input"
+                                        style={{ paddingRight: 38 }}
+                                        type={
+                                            showPassword ? "text" : "password"
+                                        }
+                                        placeholder="Enter password"
+                                        value={password}
+                                        onChange={(e) =>
+                                            setPassword(e.target.value)
+                                        }
+                                        required
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setShowPassword((v) => !v)
+                                        }
+                                        aria-label={
+                                            showPassword
+                                                ? "Hide password"
+                                                : "Show password"
+                                        }
+                                        style={{
+                                            position: "absolute",
+                                            right: 8,
+                                            top: "50%",
+                                            transform: "translateY(-50%)",
+                                            background: "none",
+                                            border: "none",
+                                            cursor: "pointer",
+                                            color: "var(--muted)",
+                                            padding: 4,
+                                            display: "flex",
+                                            alignItems: "center"
+                                        }}
+                                    >
+                                        {showPassword ? (
+                                            <svg
+                                                width="16"
+                                                height="16"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="2"
+                                            >
+                                                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                                                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                                                <line
+                                                    x1="1"
+                                                    y1="1"
+                                                    x2="23"
+                                                    y2="23"
+                                                />
+                                            </svg>
+                                        ) : (
+                                            <svg
+                                                width="16"
+                                                height="16"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="2"
+                                            >
+                                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                                <circle cx="12" cy="12" r="3" />
+                                            </svg>
+                                        )}
+                                    </button>
+                                </div>
+                            </div>
+                        )}
 
                         {error && (
                             <div style={{ color: "#dc2626", fontSize: 13 }}>
@@ -227,7 +338,11 @@ const LoginPage: React.FC = () => {
                                 ? "Please wait..."
                                 : mode === "login"
                                   ? "Sign In"
-                                  : "Sign Up"}
+                                  : mode === "register"
+                                    ? "Sign Up"
+                                    : mode === "forgot"
+                                      ? "Send Reset Token"
+                                      : "Reset Password"}
                         </button>
                     </form>
 
@@ -251,14 +366,14 @@ const LoginPage: React.FC = () => {
                                         cursor: "pointer",
                                         fontWeight: 600
                                     }}
-                                    onClick={() => setMode("register")}
+                                    onClick={() => switchMode("register")}
                                 >
                                     Sign Up
                                 </button>
                             </>
                         ) : (
                             <>
-                                Already registered?{" "}
+                                Back to{" "}
                                 <button
                                     type="button"
                                     style={{
@@ -268,7 +383,7 @@ const LoginPage: React.FC = () => {
                                         cursor: "pointer",
                                         fontWeight: 600
                                     }}
-                                    onClick={() => setMode("login")}
+                                    onClick={() => switchMode("login")}
                                 >
                                     Sign In
                                 </button>

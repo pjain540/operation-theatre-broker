@@ -14,6 +14,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { WhatIfPanel } from "../components/WhatIfPanel";
+import { RefreshButton } from "../components/RefreshButton";
 import { DryRunResponse } from "../types/api";
 
 const BookingFormPage: React.FC = () => {
@@ -211,6 +212,7 @@ const BookingFormPage: React.FC = () => {
                 <h1 className="page-title">
                     {isEdit ? "Edit / Reschedule Booking" : "New Booking"}
                 </h1>
+                <RefreshButton queryKeys={[["resources"], ["bookings"]]} />
             </div>
 
             <div className="page-content">

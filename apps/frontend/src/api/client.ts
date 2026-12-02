@@ -91,6 +91,29 @@ export const apiRegisterUser = async (payload: {
     return parseJson(res);
 };
 
+export const apiForgotPassword = async (
+    email: string
+): Promise<{ message: string; data?: { resetToken?: string } }> => {
+    const res = await fetch(`${API_BASE}/auth/forgot-password`, {
+        method: "POST",
+        headers: buildHeaders(null),
+        body: JSON.stringify({ email })
+    });
+    return parseJson(res);
+};
+
+export const apiResetPassword = async (
+    token: string,
+    newPassword: string
+): Promise<{ message: string }> => {
+    const res = await fetch(`${API_BASE}/auth/reset-password`, {
+        method: "POST",
+        headers: buildHeaders(null),
+        body: JSON.stringify({ token, newPassword })
+    });
+    return parseJson(res);
+};
+
 export const apiFetchUsers = async (token: string): Promise<UserDto[]> => {
     const res = await fetch(`${API_BASE}/auth/users`, {
         headers: buildHeaders(token)
@@ -121,6 +144,30 @@ export const apiUpdateUserStatus = async (
         method: "PATCH",
         headers: buildHeaders(token),
         body: JSON.stringify({ isActive })
+    });
+    return parseJson(res);
+};
+
+export const apiUpdateUser = async (
+    token: string,
+    userId: string,
+    payload: { name: string; email: string }
+): Promise<unknown> => {
+    const res = await fetch(`${API_BASE}/auth/users/${userId}`, {
+        method: "PATCH",
+        headers: buildHeaders(token),
+        body: JSON.stringify(payload)
+    });
+    return parseJson(res);
+};
+
+export const apiDeleteUser = async (
+    token: string,
+    userId: string
+): Promise<unknown> => {
+    const res = await fetch(`${API_BASE}/auth/users/${userId}`, {
+        method: "DELETE",
+        headers: buildHeaders(token)
     });
     return parseJson(res);
 };

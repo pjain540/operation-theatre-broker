@@ -9,6 +9,7 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ToastProvider } from "./context/ToastContext";
+import { PageLoader } from "./components/PageLoader";
 
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const TimelinePage = lazy(() => import("./pages/TimelinePage"));
@@ -172,13 +173,7 @@ const AppRoutes: React.FC = () => {
 
     return (
         <BrowserRouter>
-            <Suspense
-                fallback={
-                    <div style={{ padding: 24, color: "var(--muted)" }}>
-                        Loading page...
-                    </div>
-                }
-            >
+            <Suspense fallback={<PageLoader label="Loading page..." />}>
                 <Routes>
                     <Route path="/login" element={<LoginPage />} />
                     <Route path="/dashboard" element={wrap(<TimelinePage />)} />

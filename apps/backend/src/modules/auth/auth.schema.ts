@@ -38,3 +38,23 @@ export const assignRolesSchema = z.object({
     }),
     query: z.object({})
 });
+
+export const forgotPasswordSchema = z.object({
+    body: z.object({
+        email: z.string().trim().email().toLowerCase()
+    }),
+    params: z.object({}),
+    query: z.object({})
+});
+
+export const resetPasswordSchema = z.object({
+    body: z.object({
+        token: z.string().trim().min(10, "Reset token is required"),
+        newPassword: z
+            .string()
+            .min(8, "Password must contain at least 8 characters")
+            .max(72, "Password is too long")
+    }),
+    params: z.object({}),
+    query: z.object({})
+});

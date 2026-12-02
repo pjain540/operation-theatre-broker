@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiFetchAuditEvents, apiVerifyAudit } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
+import { RefreshButton } from "../components/RefreshButton";
 import { AuditVerifyResult } from "../types/api";
 
 const AuditPage: React.FC = () => {
@@ -62,6 +63,7 @@ const AuditPage: React.FC = () => {
         <div>
             <div className="page-header">
                 <h1 className="page-title">Audit Logs &amp; Chain Integrity</h1>
+                <RefreshButton queryKeys={[["auditEvents"]]} />
             </div>
 
             <div className="page-content">
