@@ -15,12 +15,17 @@ export const useRealtimeStream = (token: string | null): ConnectionState => {
         let retryAttempt = 0;
         let disposed = false;
 
+        const apiOrigin = (import.meta.env.VITE_API_URL ?? "").replace(
+            /\/$/,
+            ""
+        );
+
         const connect = () => {
             if (disposed) return;
             setStatus(retryAttempt === 0 ? "CONNECTING" : "RECONNECTING");
 
             es = new EventSource(
-                `/api/v1/events/stream?token=${encodeURIComponent(token)}`
+                `${apiOrigin}/api/v1/events/stream?token=${encodeURIComponent(token)}`
             );
 
             es.addEventListener("CONNECTED", () => {
