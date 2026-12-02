@@ -31,7 +31,6 @@ const BookingsPage: React.FC = () => {
     );
     const [search, setSearch] = useState("");
     const [cancellingId, setCancellingId] = useState<string | null>(null);
-    const [error, setError] = useState<string | null>(null);
 
     const bookingsQuery = useQuery({
         queryKey: ["bookings"],
@@ -86,16 +85,13 @@ const BookingsPage: React.FC = () => {
 
     const handleCancel = async (id: string, version: number) => {
         if (!token) return;
-        setError(null);
         setCancellingId(id);
         try {
             await apiCancelBooking(token, id, version);
             toast.warn("Booking cancelled.");
             await queryClient.invalidateQueries({ queryKey: ["bookings"] });
         } catch (err) {
-            const msg = err instanceof Error ? err.message : "Cancel failed";
-            setError(msg);
-            toast.error(msg);
+            toast.error(err instanceof Error ? err.message : "Cancel failed");
         } finally {
             setCancellingId(null);
         }
@@ -161,12 +157,6 @@ const BookingsPage: React.FC = () => {
                             <option value="EMERGENCY">EMERGENCY</option>
                         </select>
                     </div>
-
-                    {error && (
-                        <div className="alert-banner" style={{ marginBottom: 12 }}>
-                            {error}
-                        </div>
-                    )}
 
                     <table className="data-table">
                         <thead>

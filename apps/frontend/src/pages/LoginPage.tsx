@@ -317,17 +317,6 @@ const LoginPage: React.FC = () => {
                             </div>
                         )}
 
-                        {error && (
-                            <div style={{ color: "#dc2626", fontSize: 13 }}>
-                                {error}
-                            </div>
-                        )}
-                        {info && (
-                            <div style={{ color: "#16a34a", fontSize: 13 }}>
-                                {info}
-                            </div>
-                        )}
-
                         <button
                             type="submit"
                             className="btn btn-primary"

@@ -91,7 +91,7 @@ const BookingFormPage: React.FC = () => {
             "";
 
         if (!tId || !sId || !aId || !eId) {
-            setError("All 4 resource types are required.");
+            toast.error("All 4 resource types are required.");
             return null;
         }
 
@@ -405,12 +405,6 @@ const BookingFormPage: React.FC = () => {
                             </select>
                         </div>
                     </div>
-
-                    {error && (
-                        <div className="alert-banner" style={{ marginBottom: 12 }}>
-                            {error}
-                        </div>
-                    )}
 
                     <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                         <button

@@ -14,7 +14,6 @@ const HoldsPage: React.FC = () => {
 
     const [filter, setFilter] = useState<HoldFilter>("ALL");
     const [confirmingId, setConfirmingId] = useState<string | null>(null);
-    const [error, setError] = useState<string | null>(null);
 
     const bookingsQuery = useQuery({
         queryKey: ["bookings"],
@@ -51,17 +50,15 @@ const HoldsPage: React.FC = () => {
 
     const handleConfirm = async (id: string, version: number) => {
         if (!token) return;
-        setError(null);
         setConfirmingId(id);
         try {
             await apiConfirmHold(token, id, version);
             toast.success("Hold confirmed into booking.");
             await queryClient.invalidateQueries({ queryKey: ["bookings"] });
         } catch (err) {
-            const msg =
-                err instanceof Error ? err.message : "Hold confirmation failed";
-            setError(msg);
-            toast.error(msg);
+            toast.error(
+                err instanceof Error ? err.message : "Hold confirmation failed"
+            );
         } finally {
             setConfirmingId(null);
         }
@@ -75,8 +72,6 @@ const HoldsPage: React.FC = () => {
             </div>
 
             <div className="page-content">
-                {error && <div className="alert-banner">{error}</div>}
-
                 <div className="card">
                     <div className="tabs">
                         {(["ALL", "HELD", "EXPIRED", "CONFIRMED"] as HoldFilter[]).map(

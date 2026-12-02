@@ -36,7 +36,6 @@ const UsersPage: React.FC = () => {
         id: string;
         action: "save" | "role" | "status" | "delete";
     } | null>(null);
-    const [error, setError] = useState<string | null>(null);
 
     const usersQuery = useQuery({
         queryKey: ["users"],
@@ -46,7 +45,6 @@ const UsersPage: React.FC = () => {
 
     const handleCreateUser = async (e: React.FormEvent) => {
         e.preventDefault();
-        setError(null);
         setCreating(true);
         try {
             await apiRegisterUser({ name, email, password });
@@ -59,7 +57,6 @@ const UsersPage: React.FC = () => {
         } catch (err) {
             const msg =
                 err instanceof Error ? err.message : "Failed to create user";
-            setError(msg);
             toast.error(msg);
         } finally {
             setCreating(false);
@@ -74,7 +71,6 @@ const UsersPage: React.FC = () => {
 
     const handleSaveEdit = async (userId: string) => {
         if (!token) return;
-        setError(null);
         setBusyUser({ id: userId, action: "save" });
         try {
             await apiUpdateUser(token, userId, {
@@ -87,7 +83,6 @@ const UsersPage: React.FC = () => {
         } catch (err) {
             const msg =
                 err instanceof Error ? err.message : "Failed to update user";
-            setError(msg);
             toast.error(msg);
         } finally {
             setBusyUser(null);
@@ -99,7 +94,6 @@ const UsersPage: React.FC = () => {
         if (!window.confirm(`Delete user "${u.name}" (${u.email})?`)) {
             return;
         }
-        setError(null);
         setBusyUser({ id: u._id, action: "delete" });
         try {
             await apiDeleteUser(token, u._id);
@@ -108,7 +102,6 @@ const UsersPage: React.FC = () => {
         } catch (err) {
             const msg =
                 err instanceof Error ? err.message : "Failed to delete user";
-            setError(msg);
             toast.error(msg);
         } finally {
             setBusyUser(null);
@@ -117,7 +110,6 @@ const UsersPage: React.FC = () => {
 
     const handleRoleChange = async (userId: string, role: UserRole) => {
         if (!token) return;
-        setError(null);
         setBusyUser({ id: userId, action: "role" });
         try {
             await apiUpdateUserRoles(token, userId, [role]);
@@ -126,7 +118,6 @@ const UsersPage: React.FC = () => {
         } catch (err) {
             const msg =
                 err instanceof Error ? err.message : "Failed to update role";
-            setError(msg);
             toast.error(msg);
         } finally {
             setBusyUser(null);
@@ -135,7 +126,6 @@ const UsersPage: React.FC = () => {
 
     const handleToggleActive = async (userId: string, current: boolean) => {
         if (!token) return;
-        setError(null);
         setBusyUser({ id: userId, action: "status" });
         try {
             await apiUpdateUserStatus(token, userId, !current);
@@ -148,7 +138,6 @@ const UsersPage: React.FC = () => {
         } catch (err) {
             const msg =
                 err instanceof Error ? err.message : "Failed to update status";
-            setError(msg);
             toast.error(msg);
         } finally {
             setBusyUser(null);
@@ -228,8 +217,6 @@ const UsersPage: React.FC = () => {
                         </button>
                     </form>
                 )}
-
-                {error && <div className="alert-banner">{error}</div>}
 
                 <div className="card">
                     <table className="data-table">

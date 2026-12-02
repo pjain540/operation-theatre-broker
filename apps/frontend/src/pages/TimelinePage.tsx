@@ -308,14 +308,7 @@ const TimelinePage: React.FC = () => {
                     </div>
                 </div>
 
-                {feedback && (
-                    <div
-                        className="card"
-                        style={{ marginBottom: 14, padding: "10px 14px" }}
-                    >
-                        {feedback}
-                    </div>
-                )}
+                {feedback && null}
 
                 <div className="timeline-workspace">
                     <ResourceTimeline

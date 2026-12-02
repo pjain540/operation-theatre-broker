@@ -4,15 +4,12 @@ import { apiFetchAuditEvents, apiVerifyAudit } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { RefreshButton } from "../components/RefreshButton";
-import { AuditVerifyResult } from "../types/api";
 
 const AuditPage: React.FC = () => {
     const { token, hospitalTimeZone } = useAuth();
     const toast = useToast();
     const [fromSeq, setFromSeq] = useState("");
     const [toSeq, setToSeq] = useState("");
-    const [result, setResult] = useState<AuditVerifyResult | null>(null);
-    const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
 
     const eventsQuery = useQuery({
@@ -24,28 +21,25 @@ const AuditPage: React.FC = () => {
     const handleVerify = async () => {
         if (!token) return;
         setLoading(true);
-        setError(null);
         try {
             const res = await apiVerifyAudit(
                 token,
                 fromSeq ? Number(fromSeq) : undefined,
                 toSeq ? Number(toSeq) : undefined
             );
-            setResult(res);
             if (res.valid) {
                 toast.success(
-                    `Audit chain valid (${res.checkedCount} events verified).`
+                    `CHAIN VALID — Events Checked: ${res.checkedCount}`
                 );
             } else {
                 toast.error(
-                    `Chain invalid at sequence #${res.firstInvalidSequence}: ${res.reason}`
+                    `TAMPER / GAP DETECTED AT SEQUENCE #${res.firstInvalidSequence}: ${res.reason}`
                 );
             }
         } catch (err) {
-            const msg =
-                err instanceof Error ? err.message : "Verification failed";
-            setError(msg);
-            toast.error(msg);
+            toast.error(
+                err instanceof Error ? err.message : "Verification failed"
+            );
         } finally {
             setLoading(false);
         }
@@ -110,36 +104,6 @@ const AuditPage: React.FC = () => {
                             {loading ? "Verifying..." : "Verify Chain"}
                         </button>
                     </div>
-
-                    {error && <div className="alert-banner">{error}</div>}
-
-                    {result && (
-                        <div
-                            style={{
-                                padding: 14,
-                                borderRadius: 8,
-                                background: result.valid
-                                    ? "#dcfce7"
-                                    : "#fee2e2",
-                                color: result.valid ? "#166534" : "#991b1b",
-                                border: `1px solid ${
-                                    result.valid ? "#22c55e" : "#ef4444"
-                                }`
-                            }}
-                        >
-                            <strong>
-                                {result.valid
-                                    ? "CHAIN VALID"
-                                    : `TAMPER / GAP DETECTED AT SEQUENCE #${result.firstInvalidSequence}`}
-                            </strong>
-                            <div style={{ fontSize: 13, marginTop: 4 }}>
-                                Events Checked: {result.checkedCount}
-                                {result.reason && (
-                                    <div>Reason: {result.reason}</div>
-                                )}
-                            </div>
-                        </div>
-                    )}
                 </div>
 
                 <div className="card">
