@@ -254,7 +254,7 @@ describe("Operating Theatre Broker Integration Tests", () => {
     it("3. rejects cascades deeper than 4 levels and rolls back all changes", async () => {
         const baseOffset = 60;
         const chainSurgeons = await Resource.create(
-            Array.from({ length: 6 }, (_, i) => ({
+            Array.from({ length: 10 }, (_, i) => ({
                 name: `Chain-Surgeon-${i}`,
                 type: ResourceType.SURGEON,
                 status: ResourceStatus.ACTIVE,
@@ -262,7 +262,7 @@ describe("Operating Theatre Broker Integration Tests", () => {
             }))
         );
 
-        for (let i = 0; i < 6; i++) {
+        for (let i = 0; i < 10; i++) {
             const s = baseOffset + i * 105;
             const res = await request(app)
                 .post("/api/v1/bookings")
@@ -282,8 +282,29 @@ describe("Operating Theatre Broker Integration Tests", () => {
             assert.equal(res.status, 201);
         }
 
-        // Block each Chain-Surgeon-i from jumping past Elective-(i+1)
-        for (let i = 0; i < 5; i++) {
+        // Block each Chain-Surgeon-i from jumping past Elective-(i+1) using dedicated lockout resources
+        for (let i = 0; i < 9; i++) {
+            const [bt, ba, bk] = await Resource.create([
+                {
+                    name: `Lock-OT-${i}`,
+                    type: ResourceType.THEATRE,
+                    status: ResourceStatus.ACTIVE,
+                    turnoverBufferMinutes: 0
+                },
+                {
+                    name: `Lock-Ana-${i}`,
+                    type: ResourceType.ANAESTHETIST,
+                    status: ResourceStatus.ACTIVE,
+                    turnoverBufferMinutes: 0
+                },
+                {
+                    name: `Lock-Kit-${i}`,
+                    type: ResourceType.EQUIPMENT_KIT,
+                    status: ResourceStatus.ACTIVE,
+                    turnoverBufferMinutes: 0
+                }
+            ]);
+
             const blk = await request(app)
                 .post("/api/v1/bookings")
                 .set("Authorization", `Bearer ${coordinatorToken}`)
@@ -291,10 +312,10 @@ describe("Operating Theatre Broker Integration Tests", () => {
                 .send({
                     patientReference: `PAT-SBLK-${i}`,
                     surgeryName: `Surgeon ${i} Lockout`,
-                    theatreId: theatre2Id,
+                    theatreId: bt!._id.toString(),
                     surgeonId: chainSurgeons[i]!._id.toString(),
-                    anaesthetistId: anaesthetist2Id,
-                    equipmentKitId: kit2Id,
+                    anaesthetistId: ba!._id.toString(),
+                    equipmentKitId: bk!._id.toString(),
                     startTime: futureIso(baseOffset + (i + 2) * 105),
                     endTime: futureIso(baseOffset + 3600),
                     priority: BookingPriority.EMERGENCY
@@ -321,7 +342,11 @@ describe("Operating Theatre Broker Integration Tests", () => {
                 priority: BookingPriority.EMERGENCY
             });
 
-        assert.equal(cascadeFail.status, 409);
+        assert.equal(
+            cascadeFail.status,
+            409,
+            `Expected 409, got ${cascadeFail.status}: ${JSON.stringify(cascadeFail.body)}`
+        );
         assert.equal(await Booking.countDocuments({}), bookingsBefore);
         assert.equal(await AuditEvent.countDocuments({}), auditBefore);
     });
