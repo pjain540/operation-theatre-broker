@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ResourceRole } from "@ot-broker/scheduling-rules";
 import {
@@ -7,6 +7,8 @@ import {
     apiUpdateResource
 } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+
+type ResourceStatus = "ACTIVE" | "INACTIVE" | "MAINTENANCE";
 
 const RESOURCE_TABS: Array<"ALL" | ResourceRole> = [
     "ALL",
@@ -25,7 +27,18 @@ const ResourcesPage: React.FC = () => {
     const [name, setName] = useState("");
     const [type, setType] = useState<ResourceRole>("THEATRE");
     const [buffer, setBuffer] = useState(20);
-    const [error, setError] = useState<string | null>(null);
+    const [isSaving, setIsSaving] = useState(false);
+    const [updatingId, setUpdatingId] = useState<string | null>(null);
+    const [toast, setToast] = useState<{
+        kind: "error" | "success";
+        message: string;
+    } | null>(null);
+
+    useEffect(() => {
+        if (!toast) return;
+        const timer = window.setTimeout(() => setToast(null), 4500);
+        return () => window.clearTimeout(timer);
+    }, [toast]);
 
     const resourcesQuery = useQuery({
         queryKey: ["resources"],
@@ -40,13 +53,15 @@ const ResourcesPage: React.FC = () => {
     }, [resourcesQuery.data, activeTab]);
 
     const canWrite =
+        user?.isAdmin ||
         user?.roles.includes("SCHEDULER") ||
         user?.roles.includes("EMERGENCY_COORDINATOR");
 
     const handleCreate = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!token) return;
-        setError(null);
+        setToast(null);
+        setIsSaving(true);
         try {
             await apiCreateResource(token, {
                 name,
@@ -55,37 +70,80 @@ const ResourcesPage: React.FC = () => {
             });
             setName("");
             setShowAdd(false);
+            setToast({
+                kind: "success",
+                message: `Resource "${name}" created.`
+            });
             await queryClient.invalidateQueries({ queryKey: ["resources"] });
         } catch (err) {
-            setError(
-                err instanceof Error ? err.message : "Failed to create resource"
-            );
+            setToast({
+                kind: "error",
+                message:
+                    err instanceof Error
+                        ? err.message
+                        : "Failed to create resource"
+            });
+        } finally {
+            setIsSaving(false);
         }
     };
 
-    const handleToggleStatus = async (
+    const handleStatusChange = async (
         id: string,
-        currentStatus: "ACTIVE" | "INACTIVE" | "MAINTENANCE"
+        nextStatus: ResourceStatus
     ) => {
         if (!token) return;
-        const nextStatus =
-            currentStatus === "ACTIVE"
-                ? "MAINTENANCE"
-                : currentStatus === "MAINTENANCE"
-                  ? "INACTIVE"
-                  : "ACTIVE";
+        setToast(null);
+        setUpdatingId(id);
         try {
             await apiUpdateResource(token, id, { status: nextStatus });
+            setToast({
+                kind: "success",
+                message: `Resource status updated to ${nextStatus}.`
+            });
             await queryClient.invalidateQueries({ queryKey: ["resources"] });
         } catch (err) {
-            setError(
-                err instanceof Error ? err.message : "Failed to update resource"
-            );
+            setToast({
+                kind: "error",
+                message:
+                    err instanceof Error
+                        ? err.message
+                        : "Failed to update resource"
+            });
+        } finally {
+            setUpdatingId(null);
         }
     };
 
     return (
         <div>
+            {toast && (
+                <div
+                    className={`toast-top ${
+                        toast.kind === "error" ? "toast-error" : "toast-success"
+                    }`}
+                    role="alert"
+                >
+                    <span>{toast.message}</span>
+                    <button
+                        type="button"
+                        onClick={() => setToast(null)}
+                        style={{
+                            background: "none",
+                            border: "none",
+                            color: "inherit",
+                            cursor: "pointer",
+                            fontWeight: 700,
+                            fontSize: 15,
+                            lineHeight: 1
+                        }}
+                        aria-label="Dismiss notification"
+                    >
+                        ×
+                    </button>
+                </div>
+            )}
+
             <div className="page-header">
                 <h1 className="page-title">Resources Management</h1>
                 {canWrite && (
@@ -121,6 +179,7 @@ const ResourcesPage: React.FC = () => {
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
                                 placeholder="e.g. Theatre 1"
+                                disabled={isSaving}
                                 required
                             />
                         </div>
@@ -131,6 +190,7 @@ const ResourcesPage: React.FC = () => {
                             <select
                                 className="select"
                                 value={type}
+                                disabled={isSaving}
                                 onChange={(e) =>
                                     setType(e.target.value as ResourceRole)
                                 }
@@ -154,18 +214,21 @@ const ResourcesPage: React.FC = () => {
                                 type="number"
                                 min={0}
                                 value={buffer}
+                                disabled={isSaving}
                                 onChange={(e) =>
                                     setBuffer(Number(e.target.value))
                                 }
                             />
                         </div>
-                        <button type="submit" className="btn btn-primary">
-                            Save Resource
+                        <button
+                            type="submit"
+                            className="btn btn-primary"
+                            disabled={isSaving}
+                        >
+                            {isSaving ? "Saving..." : "Save Resource"}
                         </button>
                     </form>
                 )}
-
-                {error && <div className="alert-banner">{error}</div>}
 
                 <div className="card">
                     <div className="tabs">
@@ -188,7 +251,7 @@ const ResourcesPage: React.FC = () => {
                                 <th>Type</th>
                                 <th>Status</th>
                                 <th>Turnover Buffer</th>
-                                <th>Actions</th>
+                                <th>Change Status</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -208,18 +271,29 @@ const ResourcesPage: React.FC = () => {
                                     <td>{r.turnoverBufferMinutes} min</td>
                                     <td>
                                         {canWrite && (
-                                            <button
-                                                type="button"
-                                                className="btn"
-                                                onClick={() =>
-                                                    handleToggleStatus(
+                                            <select
+                                                className="select"
+                                                style={{ maxWidth: 170 }}
+                                                value={r.status}
+                                                disabled={updatingId === r._id}
+                                                onChange={(e) =>
+                                                    handleStatusChange(
                                                         r._id,
-                                                        r.status
+                                                        e.target
+                                                            .value as ResourceStatus
                                                     )
                                                 }
                                             >
-                                                Cycle Status
-                                            </button>
+                                                <option value="ACTIVE">
+                                                    ACTIVE (Available)
+                                                </option>
+                                                <option value="MAINTENANCE">
+                                                    MAINTENANCE
+                                                </option>
+                                                <option value="INACTIVE">
+                                                    INACTIVE (Disabled)
+                                                </option>
+                                            </select>
                                         )}
                                     </td>
                                 </tr>
