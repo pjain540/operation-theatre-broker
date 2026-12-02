@@ -9,7 +9,11 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { useRealtimeStream } from "../hooks/useRealtimeStream";
 import { BookingDto, DryRunResponse } from "../types/api";
-import { ResourceTimeline, ZoomLevel } from "../components/ResourceTimeline";
+import {
+    LiveDragState,
+    ResourceTimeline,
+    ZoomLevel
+} from "../components/ResourceTimeline";
 import { WhatIfPanel } from "../components/WhatIfPanel";
 
 const TIMEZONES = [
@@ -33,6 +37,9 @@ const TimelinePage: React.FC = () => {
     });
 
     const [feedback, setFeedback] = useState<string | null>(null);
+    const [dragCheckState, setDragCheckState] = useState<LiveDragState | null>(
+        null
+    );
     const [whatIfPreview, setWhatIfPreview] = useState<DryRunResponse | null>(
         null
     );
@@ -115,6 +122,7 @@ const TimelinePage: React.FC = () => {
             );
             setWhatIfPreview(null);
             setPendingReschedule(null);
+            setDragCheckState(null);
             setFeedback("Surgery rescheduled successfully.");
             await queryClient.invalidateQueries({ queryKey: ["bookings"] });
         } catch (err) {
@@ -125,6 +133,7 @@ const TimelinePage: React.FC = () => {
     };
 
     const canWrite =
+        user?.isAdmin ||
         user?.roles.includes("SCHEDULER") ||
         user?.roles.includes("EMERGENCY_COORDINATOR");
 
@@ -193,7 +202,7 @@ const TimelinePage: React.FC = () => {
                 </div>
 
                 <div className="controls-bar">
-                    <div style={{ display: "flex", gap: 8 }}>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                         <button
                             type="button"
                             className="btn"
@@ -224,6 +233,47 @@ const TimelinePage: React.FC = () => {
                         ))}
                     </div>
 
+                    <div className="timeline-legend">
+                        <span className="legend-item">
+                            <span
+                                className="legend-dot"
+                                style={{ background: "var(--emergency)" }}
+                            />
+                            Emergency
+                        </span>
+                        <span className="legend-item">
+                            <span
+                                className="legend-dot"
+                                style={{ background: "var(--urgent)" }}
+                            />
+                            Urgent
+                        </span>
+                        <span className="legend-item">
+                            <span
+                                className="legend-dot"
+                                style={{ background: "var(--elective)" }}
+                            />
+                            Elective
+                        </span>
+                        <span className="legend-item">
+                            <span
+                                className="legend-dot"
+                                style={{
+                                    background:
+                                        "repeating-linear-gradient(-45deg,#2563eb,#2563eb 3px,#93c5fd 3px,#93c5fd 6px)"
+                                }}
+                            />
+                            Hold
+                        </span>
+                        <span className="legend-item">
+                            <span
+                                className="legend-dot"
+                                style={{ background: "#cbd5e1" }}
+                            />
+                            Turnover
+                        </span>
+                    </div>
+
                     <div
                         style={{ display: "flex", gap: 8, alignItems: "center" }}
                     >
@@ -232,7 +282,7 @@ const TimelinePage: React.FC = () => {
                         </label>
                         <select
                             className="select"
-                            style={{ width: 180 }}
+                            style={{ width: 170 }}
                             value={hospitalTimeZone}
                             onChange={(e) => setHospitalTimeZone(e.target.value)}
                         >
@@ -254,26 +304,37 @@ const TimelinePage: React.FC = () => {
                     </div>
                 )}
 
-                <ResourceTimeline
-                    resources={resources}
-                    bookings={bookings}
-                    windowStartMs={windowStartMs}
-                    zoom={zoom}
-                    timeZone={hospitalTimeZone}
-                    onRequestReschedule={handleRequestReschedule}
-                    onClientValidationError={(msg) => setFeedback(msg)}
-                />
+                <div className="timeline-workspace">
+                    <ResourceTimeline
+                        resources={resources}
+                        bookings={bookings}
+                        windowStartMs={windowStartMs}
+                        zoom={zoom}
+                        timeZone={hospitalTimeZone}
+                        cascadePreview={whatIfPreview}
+                        onDragPreviewChange={(state) => {
+                            if (state) setDragCheckState(state);
+                        }}
+                        onRequestReschedule={handleRequestReschedule}
+                        onClientValidationError={(msg, state) => {
+                            setFeedback(msg);
+                            if (state) setDragCheckState(state);
+                        }}
+                    />
 
-                <WhatIfPanel
-                    preview={whatIfPreview}
-                    timeZone={hospitalTimeZone}
-                    isConfirming={isCommitting}
-                    onConfirm={handleConfirmReschedule}
-                    onDiscard={() => {
-                        setWhatIfPreview(null);
-                        setPendingReschedule(null);
-                    }}
-                />
+                    <WhatIfPanel
+                        preview={whatIfPreview}
+                        dragCheckState={dragCheckState}
+                        timeZone={hospitalTimeZone}
+                        isConfirming={isCommitting}
+                        onConfirm={handleConfirmReschedule}
+                        onDiscard={() => {
+                            setWhatIfPreview(null);
+                            setPendingReschedule(null);
+                            setDragCheckState(null);
+                        }}
+                    />
+                </div>
             </div>
         </div>
     );
