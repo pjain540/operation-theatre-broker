@@ -2,10 +2,12 @@ import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetchAuditEvents, apiVerifyAudit } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import { AuditVerifyResult } from "../types/api";
 
 const AuditPage: React.FC = () => {
     const { token, hospitalTimeZone } = useAuth();
+    const toast = useToast();
     const [fromSeq, setFromSeq] = useState("");
     const [toSeq, setToSeq] = useState("");
     const [result, setResult] = useState<AuditVerifyResult | null>(null);
@@ -29,10 +31,20 @@ const AuditPage: React.FC = () => {
                 toSeq ? Number(toSeq) : undefined
             );
             setResult(res);
+            if (res.valid) {
+                toast.success(
+                    `Audit chain valid (${res.checkedCount} events verified).`
+                );
+            } else {
+                toast.error(
+                    `Chain invalid at sequence #${res.firstInvalidSequence}: ${res.reason}`
+                );
+            }
         } catch (err) {
-            setError(
-                err instanceof Error ? err.message : "Verification failed"
-            );
+            const msg =
+                err instanceof Error ? err.message : "Verification failed";
+            setError(msg);
+            toast.error(msg);
         } finally {
             setLoading(false);
         }

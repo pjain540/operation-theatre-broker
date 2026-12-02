@@ -8,6 +8,7 @@ import {
 } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider, useAuth } from "./context/AuthContext";
+import { ToastProvider } from "./context/ToastContext";
 
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const TimelinePage = lazy(() => import("./pages/TimelinePage"));
@@ -67,6 +68,7 @@ const ProtectedLayout: React.FC<{ children: React.ReactNode }> = ({
                         </NavLink>
                         <NavLink
                             to="/bookings"
+                            end
                             className={({ isActive }) =>
                                 `nav-item ${isActive ? "active" : ""}`
                             }
@@ -131,7 +133,9 @@ const ProtectedLayout: React.FC<{ children: React.ReactNode }> = ({
                                     {user.name}
                                 </div>
                                 <div style={{ opacity: 0.75 }}>
-                                    {user.roles.join(", ")}
+                                    {user.isAdmin
+                                        ? "ADMIN"
+                                        : user.roles.join(", ")}
                                 </div>
                             </div>
                         </div>
@@ -231,9 +235,11 @@ const AppRoutes: React.FC = () => {
 
 export const App: React.FC = () => (
     <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-            <AppRoutes />
-        </AuthProvider>
+        <ToastProvider>
+            <AuthProvider>
+                <AppRoutes />
+            </AuthProvider>
+        </ToastProvider>
     </QueryClientProvider>
 );
 

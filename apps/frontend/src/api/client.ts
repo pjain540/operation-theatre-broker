@@ -22,12 +22,43 @@ const buildHeaders = (
     ...extra
 });
 
+const formatErrorMessage = (rawMessage: unknown, status: number): string => {
+    if (typeof rawMessage !== "string" || !rawMessage.trim()) {
+        return `Request failed with status ${status}`;
+    }
+
+    try {
+        const parsed = JSON.parse(rawMessage) as Array<{
+            field?: string;
+            message?: string;
+        }>;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+            return parsed
+                .map((item) =>
+                    item.field
+                        ? `${item.field.replace(/^body\./, "")}: ${item.message ?? "Invalid"}`
+                        : (item.message ?? "Validation error")
+                )
+                .join("; ");
+        }
+    } catch {
+        // Not JSON array, return raw message as-is.
+    }
+
+    return rawMessage;
+};
+
 const parseJson = async <T>(res: Response): Promise<T> => {
-    const body = await res.json();
+    let body: { message?: unknown } = {};
+    try {
+        body = (await res.json()) as { message?: unknown };
+    } catch {
+        if (!res.ok) {
+            throw new Error(`Request failed with status ${res.status}`);
+        }
+    }
     if (!res.ok) {
-        throw new Error(
-            body.message || `Request failed with status ${res.status}`
-        );
+        throw new Error(formatErrorMessage(body.message, res.status));
     }
     return body as T;
 };
@@ -170,7 +201,11 @@ export const apiDryRunBooking = async (
         headers: buildHeaders(token),
         body: JSON.stringify(payload)
     });
-    return (await res.json()) as DryRunResponse;
+    const body = await res.json();
+    if (!res.ok && !body.dryRun) {
+        throw new Error(formatErrorMessage(body.message, res.status));
+    }
+    return body as DryRunResponse;
 };
 
 export const apiCreateBooking = async (
@@ -230,7 +265,11 @@ export const apiRescheduleBooking = async (
         }
     );
     if (dryRun) {
-        return res.json();
+        const body = await res.json();
+        if (!res.ok && !body.dryRun) {
+            throw new Error(formatErrorMessage(body.message, res.status));
+        }
+        return body as DryRunResponse;
     }
     return parseJson(res);
 };

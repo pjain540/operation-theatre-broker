@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ResourceRole } from "@ot-broker/scheduling-rules";
 import {
@@ -7,6 +7,7 @@ import {
     apiUpdateResource
 } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 
 type ResourceStatus = "ACTIVE" | "INACTIVE" | "MAINTENANCE";
 
@@ -20,6 +21,7 @@ const RESOURCE_TABS: Array<"ALL" | ResourceRole> = [
 
 const ResourcesPage: React.FC = () => {
     const { token, user } = useAuth();
+    const toast = useToast();
     const queryClient = useQueryClient();
 
     const [activeTab, setActiveTab] = useState<"ALL" | ResourceRole>("ALL");
@@ -29,16 +31,6 @@ const ResourcesPage: React.FC = () => {
     const [buffer, setBuffer] = useState(20);
     const [isSaving, setIsSaving] = useState(false);
     const [updatingId, setUpdatingId] = useState<string | null>(null);
-    const [toast, setToast] = useState<{
-        kind: "error" | "success";
-        message: string;
-    } | null>(null);
-
-    useEffect(() => {
-        if (!toast) return;
-        const timer = window.setTimeout(() => setToast(null), 4500);
-        return () => window.clearTimeout(timer);
-    }, [toast]);
 
     const resourcesQuery = useQuery({
         queryKey: ["resources"],
@@ -60,7 +52,6 @@ const ResourcesPage: React.FC = () => {
     const handleCreate = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!token) return;
-        setToast(null);
         setIsSaving(true);
         try {
             await apiCreateResource(token, {
@@ -68,21 +59,16 @@ const ResourcesPage: React.FC = () => {
                 type,
                 turnoverBufferMinutes: buffer
             });
+            toast.success(`Resource "${name}" created.`);
             setName("");
             setShowAdd(false);
-            setToast({
-                kind: "success",
-                message: `Resource "${name}" created.`
-            });
             await queryClient.invalidateQueries({ queryKey: ["resources"] });
         } catch (err) {
-            setToast({
-                kind: "error",
-                message:
-                    err instanceof Error
-                        ? err.message
-                        : "Failed to create resource"
-            });
+            toast.error(
+                err instanceof Error
+                    ? err.message
+                    : "Failed to create resource"
+            );
         } finally {
             setIsSaving(false);
         }
@@ -93,23 +79,21 @@ const ResourcesPage: React.FC = () => {
         nextStatus: ResourceStatus
     ) => {
         if (!token) return;
-        setToast(null);
         setUpdatingId(id);
         try {
             await apiUpdateResource(token, id, { status: nextStatus });
-            setToast({
-                kind: "success",
-                message: `Resource status updated to ${nextStatus}.`
-            });
+            if (nextStatus === "ACTIVE") {
+                toast.success(`Resource status updated to ${nextStatus}.`);
+            } else {
+                toast.warn(`Resource marked as ${nextStatus}.`);
+            }
             await queryClient.invalidateQueries({ queryKey: ["resources"] });
         } catch (err) {
-            setToast({
-                kind: "error",
-                message:
-                    err instanceof Error
-                        ? err.message
-                        : "Failed to update resource"
-            });
+            toast.error(
+                err instanceof Error
+                    ? err.message
+                    : "Failed to update resource"
+            );
         } finally {
             setUpdatingId(null);
         }
@@ -117,32 +101,6 @@ const ResourcesPage: React.FC = () => {
 
     return (
         <div>
-            {toast && (
-                <div
-                    className={`toast-top ${
-                        toast.kind === "error" ? "toast-error" : "toast-success"
-                    }`}
-                    role="alert"
-                >
-                    <span>{toast.message}</span>
-                    <button
-                        type="button"
-                        onClick={() => setToast(null)}
-                        style={{
-                            background: "none",
-                            border: "none",
-                            color: "inherit",
-                            cursor: "pointer",
-                            fontWeight: 700,
-                            fontSize: 15,
-                            lineHeight: 1
-                        }}
-                        aria-label="Dismiss notification"
-                    >
-                        ×
-                    </button>
-                </div>
-            )}
 
             <div className="page-header">
                 <h1 className="page-title">Resources Management</h1>

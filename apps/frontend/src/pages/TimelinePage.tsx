@@ -7,6 +7,7 @@ import {
     apiRescheduleBooking
 } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import { useRealtimeStream } from "../hooks/useRealtimeStream";
 import { BookingDto, DryRunResponse } from "../types/api";
 import {
@@ -26,6 +27,7 @@ const TIMEZONES = [
 
 const TimelinePage: React.FC = () => {
     const { token, user, hospitalTimeZone, setHospitalTimeZone } = useAuth();
+    const toast = useToast();
     const queryClient = useQueryClient();
     const streamStatus = useRealtimeStream(token);
 
@@ -96,15 +98,21 @@ const TimelinePage: React.FC = () => {
                 )) as DryRunResponse;
                 setWhatIfPreview(preview);
                 setPendingReschedule({ booking, startTime, endTime });
+                toast.info(
+                    preview.data.bumpedMoves.length > 0
+                        ? `Dry-run: ${preview.data.bumpedMoves.length} booking(s) would be bumped.`
+                        : "Dry-run: slot is available with zero conflicts."
+                );
             } catch (err) {
-                setFeedback(
+                const msg =
                     err instanceof Error
                         ? err.message
-                        : "Reschedule preview failed"
-                );
+                        : "Reschedule preview failed";
+                setFeedback(msg);
+                toast.error(msg);
             }
         },
-        [token]
+        [token, toast]
     );
 
     const handleConfirmReschedule = async () => {
@@ -123,10 +131,13 @@ const TimelinePage: React.FC = () => {
             setWhatIfPreview(null);
             setPendingReschedule(null);
             setDragCheckState(null);
-            setFeedback("Surgery rescheduled successfully.");
+            setFeedback(null);
+            toast.success("Surgery rescheduled successfully.");
             await queryClient.invalidateQueries({ queryKey: ["bookings"] });
         } catch (err) {
-            setFeedback(err instanceof Error ? err.message : "Commit failed");
+            const msg = err instanceof Error ? err.message : "Commit failed";
+            setFeedback(msg);
+            toast.error(msg);
         } finally {
             setIsCommitting(false);
         }
@@ -318,6 +329,7 @@ const TimelinePage: React.FC = () => {
                         onRequestReschedule={handleRequestReschedule}
                         onClientValidationError={(msg, state) => {
                             setFeedback(msg);
+                            toast.warn(msg);
                             if (state) setDragCheckState(state);
                         }}
                     />

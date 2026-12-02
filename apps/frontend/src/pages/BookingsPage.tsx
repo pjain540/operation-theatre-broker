@@ -8,6 +8,7 @@ import {
     apiFetchResources
 } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 
 const STATUS_TABS: Array<"ALL" | BookingStatus> = [
     "ALL",
@@ -20,6 +21,7 @@ const STATUS_TABS: Array<"ALL" | BookingStatus> = [
 
 const BookingsPage: React.FC = () => {
     const { token, user, hospitalTimeZone } = useAuth();
+    const toast = useToast();
     const queryClient = useQueryClient();
 
     const [statusTab, setStatusTab] = useState<"ALL" | BookingStatus>("ALL");
@@ -85,9 +87,12 @@ const BookingsPage: React.FC = () => {
         setError(null);
         try {
             await apiCancelBooking(token, id, version);
+            toast.warn("Booking cancelled.");
             await queryClient.invalidateQueries({ queryKey: ["bookings"] });
         } catch (err) {
-            setError(err instanceof Error ? err.message : "Cancel failed");
+            const msg = err instanceof Error ? err.message : "Cancel failed";
+            setError(msg);
+            toast.error(msg);
         }
     };
 

@@ -2,11 +2,13 @@ import React, { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiConfirmHold, apiFetchBookings } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 
 type HoldFilter = "ALL" | "HELD" | "EXPIRED" | "CONFIRMED";
 
 const HoldsPage: React.FC = () => {
     const { token, user, hospitalTimeZone } = useAuth();
+    const toast = useToast();
     const queryClient = useQueryClient();
 
     const [filter, setFilter] = useState<HoldFilter>("ALL");
@@ -50,11 +52,13 @@ const HoldsPage: React.FC = () => {
         setError(null);
         try {
             await apiConfirmHold(token, id, version);
+            toast.success("Hold confirmed into booking.");
             await queryClient.invalidateQueries({ queryKey: ["bookings"] });
         } catch (err) {
-            setError(
-                err instanceof Error ? err.message : "Hold confirmation failed"
-            );
+            const msg =
+                err instanceof Error ? err.message : "Hold confirmation failed";
+            setError(msg);
+            toast.error(msg);
         }
     };
 

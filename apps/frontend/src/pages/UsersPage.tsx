@@ -7,6 +7,7 @@ import {
     apiUpdateUserStatus
 } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import { UserRole } from "../types/api";
 
 const ALL_ROLES: UserRole[] = [
@@ -17,6 +18,7 @@ const ALL_ROLES: UserRole[] = [
 
 const UsersPage: React.FC = () => {
     const { token } = useAuth();
+    const toast = useToast();
     const queryClient = useQueryClient();
 
     const [showAdd, setShowAdd] = useState(false);
@@ -36,15 +38,17 @@ const UsersPage: React.FC = () => {
         setError(null);
         try {
             await apiRegisterUser({ name, email, password });
+            toast.success(`User "${name}" created.`);
             setName("");
             setEmail("");
             setPassword("");
             setShowAdd(false);
             await queryClient.invalidateQueries({ queryKey: ["users"] });
         } catch (err) {
-            setError(
-                err instanceof Error ? err.message : "Failed to create user"
-            );
+            const msg =
+                err instanceof Error ? err.message : "Failed to create user";
+            setError(msg);
+            toast.error(msg);
         }
     };
 
@@ -53,11 +57,13 @@ const UsersPage: React.FC = () => {
         setError(null);
         try {
             await apiUpdateUserRoles(token, userId, [role]);
+            toast.info(`Role updated to ${role}.`);
             await queryClient.invalidateQueries({ queryKey: ["users"] });
         } catch (err) {
-            setError(
-                err instanceof Error ? err.message : "Failed to update role"
-            );
+            const msg =
+                err instanceof Error ? err.message : "Failed to update role";
+            setError(msg);
+            toast.error(msg);
         }
     };
 
@@ -66,11 +72,17 @@ const UsersPage: React.FC = () => {
         setError(null);
         try {
             await apiUpdateUserStatus(token, userId, !current);
+            if (!current) {
+                toast.success("User account activated.");
+            } else {
+                toast.warn("User account deactivated.");
+            }
             await queryClient.invalidateQueries({ queryKey: ["users"] });
         } catch (err) {
-            setError(
-                err instanceof Error ? err.message : "Failed to update status"
-            );
+            const msg =
+                err instanceof Error ? err.message : "Failed to update status";
+            setError(msg);
+            toast.error(msg);
         }
     };
 

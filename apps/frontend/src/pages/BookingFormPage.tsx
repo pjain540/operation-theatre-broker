@@ -12,6 +12,7 @@ import {
     BookingPayload
 } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import { useToast } from "../context/ToastContext";
 import { WhatIfPanel } from "../components/WhatIfPanel";
 import { DryRunResponse } from "../types/api";
 
@@ -20,6 +21,7 @@ const BookingFormPage: React.FC = () => {
     const isEdit = Boolean(id);
     const navigate = useNavigate();
     const { token, user, hospitalTimeZone } = useAuth();
+    const toast = useToast();
     const queryClient = useQueryClient();
 
     const resourcesQuery = useQuery({
@@ -123,12 +125,24 @@ const BookingFormPage: React.FC = () => {
                     payload
                 )) as DryRunResponse;
                 setPreview(res);
+                if (!res.data.allowed) {
+                    toast.warn(res.data.reason ?? "Slot is blocked");
+                } else {
+                    toast.info("Dry-run preview ready (nothing saved).");
+                }
             } else {
                 const res = await apiDryRunBooking(token, payload);
                 setPreview(res);
+                if (!res.data.allowed) {
+                    toast.warn(res.data.reason ?? "Slot is blocked");
+                } else {
+                    toast.info("Dry-run preview ready (nothing saved).");
+                }
             }
         } catch (err) {
-            setError(err instanceof Error ? err.message : "Dry-run failed");
+            const msg = err instanceof Error ? err.message : "Dry-run failed";
+            setError(msg);
+            toast.error(msg);
         }
     };
 
@@ -150,17 +164,21 @@ const BookingFormPage: React.FC = () => {
                     false,
                     payload
                 );
+                toast.success("Booking updated successfully.");
             } else {
                 await apiCreateBooking(
                     token,
                     payload,
                     `book-${crypto.randomUUID()}`
                 );
+                toast.success("Booking confirmed.");
             }
             await queryClient.invalidateQueries({ queryKey: ["bookings"] });
             navigate("/bookings");
         } catch (err) {
-            setError(err instanceof Error ? err.message : "Save failed");
+            const msg = err instanceof Error ? err.message : "Save failed";
+            setError(msg);
+            toast.error(msg);
         } finally {
             setSubmitting(false);
         }
@@ -175,10 +193,13 @@ const BookingFormPage: React.FC = () => {
         setSubmitting(true);
         try {
             await apiCreateHold(token, payload, `hold-${crypto.randomUUID()}`);
+            toast.success("10-minute soft hold created.");
             await queryClient.invalidateQueries({ queryKey: ["bookings"] });
             navigate("/holds");
         } catch (err) {
-            setError(err instanceof Error ? err.message : "Hold failed");
+            const msg = err instanceof Error ? err.message : "Hold failed";
+            setError(msg);
+            toast.error(msg);
         } finally {
             setSubmitting(false);
         }
