@@ -10,7 +10,11 @@
     "noEmit": true,
     "strict": true,
     "noImplicitAny": true,
-    "noUncheckedIndexedAccess": true
+    "noUncheckedIndexedAccess": true,
+    "baseUrl": ".",
+    "paths": {
+      "@ot-broker/scheduling-rules": ["../../packages/scheduling-rules/src/index.ts"]
+    }
   },
   "include": ["src"]
 }
