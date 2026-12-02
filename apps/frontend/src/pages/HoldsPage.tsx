@@ -13,6 +13,7 @@ const HoldsPage: React.FC = () => {
     const queryClient = useQueryClient();
 
     const [filter, setFilter] = useState<HoldFilter>("ALL");
+    const [confirmingId, setConfirmingId] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
 
     const bookingsQuery = useQuery({
@@ -51,6 +52,7 @@ const HoldsPage: React.FC = () => {
     const handleConfirm = async (id: string, version: number) => {
         if (!token) return;
         setError(null);
+        setConfirmingId(id);
         try {
             await apiConfirmHold(token, id, version);
             toast.success("Hold confirmed into booking.");
@@ -60,6 +62,8 @@ const HoldsPage: React.FC = () => {
                 err instanceof Error ? err.message : "Hold confirmation failed";
             setError(msg);
             toast.error(msg);
+        } finally {
+            setConfirmingId(null);
         }
     };
 
@@ -123,6 +127,9 @@ const HoldsPage: React.FC = () => {
                                             <button
                                                 type="button"
                                                 className="btn btn-primary"
+                                                disabled={
+                                                    confirmingId === h._id
+                                                }
                                                 onClick={() =>
                                                     handleConfirm(
                                                         h._id,
@@ -130,7 +137,9 @@ const HoldsPage: React.FC = () => {
                                                     )
                                                 }
                                             >
-                                                Confirm Hold
+                                                {confirmingId === h._id
+                                                    ? "Confirming..."
+                                                    : "Confirm Hold"}
                                             </button>
                                         )}
                                     </td>

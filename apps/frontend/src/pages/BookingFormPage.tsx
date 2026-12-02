@@ -56,7 +56,10 @@ const BookingFormPage: React.FC = () => {
     const [priority, setPriority] = useState<Priority>("ELECTIVE");
     const [preview, setPreview] = useState<DryRunResponse | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const [submitting, setSubmitting] = useState(false);
+    const [pendingAction, setPendingAction] = useState<
+        "dryRun" | "hold" | "commit" | null
+    >(null);
+    const submitting = pendingAction !== null;
 
     useEffect(() => {
         if (!existingBooking) return;
@@ -114,6 +117,7 @@ const BookingFormPage: React.FC = () => {
         const payload = buildPayload();
         if (!payload) return;
 
+        setPendingAction("dryRun");
         try {
             if (isEdit && existingBooking) {
                 const res = (await apiRescheduleBooking(
@@ -144,6 +148,8 @@ const BookingFormPage: React.FC = () => {
             const msg = err instanceof Error ? err.message : "Dry-run failed";
             setError(msg);
             toast.error(msg);
+        } finally {
+            setPendingAction(null);
         }
     };
 
@@ -153,7 +159,7 @@ const BookingFormPage: React.FC = () => {
         const payload = buildPayload();
         if (!payload) return;
 
-        setSubmitting(true);
+        setPendingAction("commit");
         try {
             if (isEdit && existingBooking) {
                 await apiRescheduleBooking(
@@ -181,7 +187,7 @@ const BookingFormPage: React.FC = () => {
             setError(msg);
             toast.error(msg);
         } finally {
-            setSubmitting(false);
+            setPendingAction(null);
         }
     };
 
@@ -191,7 +197,7 @@ const BookingFormPage: React.FC = () => {
         const payload = buildPayload();
         if (!payload) return;
 
-        setSubmitting(true);
+        setPendingAction("hold");
         try {
             await apiCreateHold(token, payload, `hold-${crypto.randomUUID()}`);
             toast.success("10-minute soft hold created.");
@@ -202,7 +208,7 @@ const BookingFormPage: React.FC = () => {
             setError(msg);
             toast.error(msg);
         } finally {
-            setSubmitting(false);
+            setPendingAction(null);
         }
     };
 
@@ -410,9 +416,12 @@ const BookingFormPage: React.FC = () => {
                         <button
                             type="button"
                             className="btn btn-primary"
+                            disabled={submitting}
                             onClick={handleDryRun}
                         >
-                            Check Availability (Dry-Run)
+                            {pendingAction === "dryRun"
+                                ? "Checking..."
+                                : "Check Availability (Dry-Run)"}
                         </button>
                         {!isEdit && (
                             <button
@@ -421,7 +430,9 @@ const BookingFormPage: React.FC = () => {
                                 disabled={submitting}
                                 onClick={handleCreateHold}
                             >
-                                Create 10m Hold
+                                {pendingAction === "hold"
+                                    ? "Creating Hold..."
+                                    : "Create 10m Hold"}
                             </button>
                         )}
                         <button
@@ -430,7 +441,7 @@ const BookingFormPage: React.FC = () => {
                             disabled={submitting}
                             onClick={handleCommit}
                         >
-                            {submitting
+                            {pendingAction === "commit"
                                 ? "Saving..."
                                 : isEdit
                                   ? "Save Reschedule"

@@ -233,7 +233,6 @@ export const WhatIfPanel: React.FC<WhatIfPanelProps> = ({
                         <button
                             type="button"
                             className="btn btn-primary"
-                            style={{ flex: 1, justifyContent: "center" }}
                             disabled={isConfirming}
                             onClick={onConfirm}
                         >

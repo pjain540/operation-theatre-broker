@@ -30,6 +30,7 @@ const BookingsPage: React.FC = () => {
         "ALL"
     );
     const [search, setSearch] = useState("");
+    const [cancellingId, setCancellingId] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
 
     const bookingsQuery = useQuery({
@@ -86,6 +87,7 @@ const BookingsPage: React.FC = () => {
     const handleCancel = async (id: string, version: number) => {
         if (!token) return;
         setError(null);
+        setCancellingId(id);
         try {
             await apiCancelBooking(token, id, version);
             toast.warn("Booking cancelled.");
@@ -94,6 +96,8 @@ const BookingsPage: React.FC = () => {
             const msg = err instanceof Error ? err.message : "Cancel failed";
             setError(msg);
             toast.error(msg);
+        } finally {
+            setCancellingId(null);
         }
     };
 
@@ -220,6 +224,10 @@ const BookingsPage: React.FC = () => {
                                                         <button
                                                             type="button"
                                                             className="btn btn-danger"
+                                                            disabled={
+                                                                cancellingId ===
+                                                                b._id
+                                                            }
                                                             onClick={() =>
                                                                 handleCancel(
                                                                     b._id,
@@ -227,7 +235,10 @@ const BookingsPage: React.FC = () => {
                                                                 )
                                                             }
                                                         >
-                                                            Cancel
+                                                            {cancellingId ===
+                                                            b._id
+                                                                ? "Cancelling..."
+                                                                : "Cancel"}
                                                         </button>
                                                     </>
                                                 )}

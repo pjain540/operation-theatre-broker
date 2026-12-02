@@ -31,6 +31,11 @@ const UsersPage: React.FC = () => {
     const [editingId, setEditingId] = useState<string | null>(null);
     const [editName, setEditName] = useState("");
     const [editEmail, setEditEmail] = useState("");
+    const [creating, setCreating] = useState(false);
+    const [busyUser, setBusyUser] = useState<{
+        id: string;
+        action: "save" | "role" | "status" | "delete";
+    } | null>(null);
     const [error, setError] = useState<string | null>(null);
 
     const usersQuery = useQuery({
@@ -42,6 +47,7 @@ const UsersPage: React.FC = () => {
     const handleCreateUser = async (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
+        setCreating(true);
         try {
             await apiRegisterUser({ name, email, password });
             toast.success(`User "${name}" created.`);
@@ -55,6 +61,8 @@ const UsersPage: React.FC = () => {
                 err instanceof Error ? err.message : "Failed to create user";
             setError(msg);
             toast.error(msg);
+        } finally {
+            setCreating(false);
         }
     };
 
@@ -67,6 +75,7 @@ const UsersPage: React.FC = () => {
     const handleSaveEdit = async (userId: string) => {
         if (!token) return;
         setError(null);
+        setBusyUser({ id: userId, action: "save" });
         try {
             await apiUpdateUser(token, userId, {
                 name: editName,
@@ -80,6 +89,8 @@ const UsersPage: React.FC = () => {
                 err instanceof Error ? err.message : "Failed to update user";
             setError(msg);
             toast.error(msg);
+        } finally {
+            setBusyUser(null);
         }
     };
 
@@ -89,6 +100,7 @@ const UsersPage: React.FC = () => {
             return;
         }
         setError(null);
+        setBusyUser({ id: u._id, action: "delete" });
         try {
             await apiDeleteUser(token, u._id);
             toast.warn(`User "${u.name}" deleted.`);
@@ -98,12 +110,15 @@ const UsersPage: React.FC = () => {
                 err instanceof Error ? err.message : "Failed to delete user";
             setError(msg);
             toast.error(msg);
+        } finally {
+            setBusyUser(null);
         }
     };
 
     const handleRoleChange = async (userId: string, role: UserRole) => {
         if (!token) return;
         setError(null);
+        setBusyUser({ id: userId, action: "role" });
         try {
             await apiUpdateUserRoles(token, userId, [role]);
             toast.info(`Role updated to ${role}.`);
@@ -113,12 +128,15 @@ const UsersPage: React.FC = () => {
                 err instanceof Error ? err.message : "Failed to update role";
             setError(msg);
             toast.error(msg);
+        } finally {
+            setBusyUser(null);
         }
     };
 
     const handleToggleActive = async (userId: string, current: boolean) => {
         if (!token) return;
         setError(null);
+        setBusyUser({ id: userId, action: "status" });
         try {
             await apiUpdateUserStatus(token, userId, !current);
             if (!current) {
@@ -132,6 +150,8 @@ const UsersPage: React.FC = () => {
                 err instanceof Error ? err.message : "Failed to update status";
             setError(msg);
             toast.error(msg);
+        } finally {
+            setBusyUser(null);
         }
     };
 
@@ -199,8 +219,12 @@ const UsersPage: React.FC = () => {
                                 required
                             />
                         </div>
-                        <button type="submit" className="btn btn-primary">
-                            Create User
+                        <button
+                            type="submit"
+                            className="btn btn-primary"
+                            disabled={creating}
+                        >
+                            {creating ? "Creating..." : "Create User"}
                         </button>
                     </form>
                 )}
@@ -314,17 +338,30 @@ const UsersPage: React.FC = () => {
                                                         <button
                                                             type="button"
                                                             className="btn btn-primary"
+                                                            disabled={
+                                                                busyUser?.id ===
+                                                                u._id
+                                                            }
                                                             onClick={() =>
                                                                 handleSaveEdit(
                                                                     u._id
                                                                 )
                                                             }
                                                         >
-                                                            Save
+                                                            {busyUser?.id ===
+                                                                u._id &&
+                                                            busyUser.action ===
+                                                                "save"
+                                                                ? "Saving..."
+                                                                : "Save"}
                                                         </button>
                                                         <button
                                                             type="button"
                                                             className="btn"
+                                                            disabled={
+                                                                busyUser?.id ===
+                                                                u._id
+                                                            }
                                                             onClick={() =>
                                                                 setEditingId(
                                                                     null
@@ -338,6 +375,10 @@ const UsersPage: React.FC = () => {
                                                     <button
                                                         type="button"
                                                         className="btn"
+                                                        disabled={
+                                                            busyUser?.id ===
+                                                            u._id
+                                                        }
                                                         onClick={() =>
                                                             startEdit(u)
                                                         }
@@ -351,6 +392,10 @@ const UsersPage: React.FC = () => {
                                                         <button
                                                             type="button"
                                                             className="btn"
+                                                            disabled={
+                                                                busyUser?.id ===
+                                                                u._id
+                                                            }
                                                             onClick={() =>
                                                                 handleToggleActive(
                                                                     u._id,
@@ -358,20 +403,34 @@ const UsersPage: React.FC = () => {
                                                                 )
                                                             }
                                                         >
-                                                            {u.isActive
-                                                                ? "Deactivate"
-                                                                : "Activate"}
+                                                            {busyUser?.id ===
+                                                                u._id &&
+                                                            busyUser.action ===
+                                                                "status"
+                                                                ? "Updating..."
+                                                                : u.isActive
+                                                                  ? "Deactivate"
+                                                                  : "Activate"}
                                                         </button>
                                                         <button
                                                             type="button"
                                                             className="btn btn-danger"
+                                                            disabled={
+                                                                busyUser?.id ===
+                                                                u._id
+                                                            }
                                                             onClick={() =>
                                                                 handleDeleteUser(
                                                                     u
                                                                 )
                                                             }
                                                         >
-                                                            Delete
+                                                            {busyUser?.id ===
+                                                                u._id &&
+                                                            busyUser.action ===
+                                                                "delete"
+                                                                ? "Deleting..."
+                                                                : "Delete"}
                                                         </button>
                                                     </>
                                                 )}
