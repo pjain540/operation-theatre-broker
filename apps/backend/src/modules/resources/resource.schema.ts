@@ -12,7 +12,7 @@ export const createResourceSchema = z.object({
 });
 
 export const getResourcesSchema = z.object({
-    body: z.object({}),
+    body: z.object({}).optional(),
     params: z.object({}),
     query: z.object({
         type: z.nativeEnum(ResourceType).optional(),
