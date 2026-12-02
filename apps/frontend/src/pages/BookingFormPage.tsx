@@ -119,7 +119,8 @@ const BookingFormPage: React.FC = () => {
                     payload.startTime,
                     payload.endTime,
                     existingBooking.version,
-                    true
+                    true,
+                    payload
                 )) as DryRunResponse;
                 setPreview(res);
             } else {
@@ -146,7 +147,8 @@ const BookingFormPage: React.FC = () => {
                     payload.startTime,
                     payload.endTime,
                     existingBooking.version,
-                    false
+                    false,
+                    payload
                 );
             } else {
                 await apiCreateBooking(
@@ -201,7 +203,7 @@ const BookingFormPage: React.FC = () => {
                             <select
                                 className="select"
                                 style={{ marginTop: 6 }}
-                                disabled={isEdit}
+                                disabled={false}
                                 value={theatreId}
                                 onChange={(e) => setTheatreId(e.target.value)}
                             >
@@ -223,7 +225,7 @@ const BookingFormPage: React.FC = () => {
                             <select
                                 className="select"
                                 style={{ marginTop: 6 }}
-                                disabled={isEdit}
+                                disabled={false}
                                 value={surgeonId}
                                 onChange={(e) => setSurgeonId(e.target.value)}
                             >
@@ -245,7 +247,7 @@ const BookingFormPage: React.FC = () => {
                             <select
                                 className="select"
                                 style={{ marginTop: 6 }}
-                                disabled={isEdit}
+                                disabled={false}
                                 value={anaesthetistId}
                                 onChange={(e) =>
                                     setAnaesthetistId(e.target.value)
@@ -273,7 +275,7 @@ const BookingFormPage: React.FC = () => {
                             <select
                                 className="select"
                                 style={{ marginTop: 6 }}
-                                disabled={isEdit}
+                                disabled={false}
                                 value={equipmentKitId}
                                 onChange={(e) =>
                                     setEquipmentKitId(e.target.value)
@@ -307,7 +309,7 @@ const BookingFormPage: React.FC = () => {
                             </label>
                             <input
                                 className="input"
-                                disabled={isEdit}
+                                disabled={false}
                                 value={patientReference}
                                 onChange={(e) =>
                                     setPatientReference(e.target.value)
@@ -320,7 +322,7 @@ const BookingFormPage: React.FC = () => {
                             </label>
                             <input
                                 className="input"
-                                disabled={isEdit}
+                                disabled={false}
                                 value={surgeryName}
                                 onChange={(e) => setSurgeryName(e.target.value)}
                             />
@@ -357,7 +359,7 @@ const BookingFormPage: React.FC = () => {
                             </label>
                             <select
                                 className="select"
-                                disabled={isEdit}
+                                disabled={false}
                                 value={priority}
                                 onChange={(e) =>
                                     setPriority(e.target.value as Priority)

@@ -36,6 +36,13 @@ export const createBookingSchema = z.object({
 export const rescheduleBookingSchema = z.object({
     body: z
         .object({
+            patientReference: z.string().trim().min(2).max(100).optional(),
+            surgeryName: z.string().trim().min(2).max(150).optional(),
+            theatreId: objectIdSchema.optional(),
+            surgeonId: objectIdSchema.optional(),
+            anaesthetistId: objectIdSchema.optional(),
+            equipmentKitId: objectIdSchema.optional(),
+            priority: z.nativeEnum(BookingPriority).optional(),
             startTime: z.string().datetime({ offset: true }),
             endTime: z.string().datetime({ offset: true }),
             version: z.number().int().min(0)

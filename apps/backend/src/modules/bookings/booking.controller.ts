@@ -126,6 +126,13 @@ export const rescheduleBooking = async (
         const result = await rescheduleBookingService(
             bookingId,
             {
+                patientReference: req.body.patientReference,
+                surgeryName: req.body.surgeryName,
+                theatreId: req.body.theatreId,
+                surgeonId: req.body.surgeonId,
+                anaesthetistId: req.body.anaesthetistId,
+                equipmentKitId: req.body.equipmentKitId,
+                priority: req.body.priority,
                 startTime: new Date(req.body.startTime),
                 endTime: new Date(req.body.endTime),
                 version: req.body.version

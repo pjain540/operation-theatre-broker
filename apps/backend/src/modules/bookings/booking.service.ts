@@ -1038,7 +1038,18 @@ export const createBooking = async (
 
 export const rescheduleBooking = async (
     bookingId: string,
-    input: { startTime: Date; endTime: Date; version: number },
+    input: {
+        patientReference?: string;
+        surgeryName?: string;
+        theatreId?: string;
+        surgeonId?: string;
+        anaesthetistId?: string;
+        equipmentKitId?: string;
+        priority?: BookingPriority;
+        startTime: Date;
+        endTime: Date;
+        version: number;
+    },
     actor: ActorContext,
     dryRun: boolean
 ) => {
@@ -1064,8 +1075,30 @@ export const rescheduleBooking = async (
         );
     }
 
+    const nextPriority = input.priority ?? existing.priority;
+    if (
+        nextPriority === BookingPriority.EMERGENCY &&
+        !actor.isAdmin &&
+        !actor.roles.includes(UserRole.EMERGENCY_COORDINATOR)
+    ) {
+        throw new ApiError(
+            403,
+            "Only EMERGENCY_COORDINATOR can assign EMERGENCY priority"
+        );
+    }
+
+    const nextResources: BookingResourceInput = {
+        theatreId: input.theatreId ?? existing.theatreId.toString(),
+        surgeonId: input.surgeonId ?? existing.surgeonId.toString(),
+        anaesthetistId:
+            input.anaesthetistId ?? existing.anaesthetistId.toString(),
+        equipmentKitId:
+            input.equipmentKitId ?? existing.equipmentKitId.toString()
+    };
+
     if (dryRun) {
         const serverNow = new Date();
+        await validateBookingResources(nextResources);
         const specMap = await toResourceSpecMap();
         const activeDocs = await Booking.find({
             $or: [
@@ -1080,15 +1113,13 @@ export const rescheduleBooking = async (
         const simulation = simulateCascade(
             {
                 id: existing._id.toString(),
-                patientReference: existing.patientReference,
-                surgeryName: existing.surgeryName,
-                theatreId: existing.theatreId.toString(),
-                surgeonId: existing.surgeonId.toString(),
-                anaesthetistId: existing.anaesthetistId.toString(),
-                equipmentKitId: existing.equipmentKitId.toString(),
+                patientReference:
+                    input.patientReference ?? existing.patientReference,
+                surgeryName: input.surgeryName ?? existing.surgeryName,
+                ...nextResources,
                 startMs: input.startTime.getTime(),
                 endMs: input.endTime.getTime(),
-                priority: existing.priority
+                priority: nextPriority
             },
             toScheduledBookings(activeDocs),
             specMap,
@@ -1123,6 +1154,7 @@ export const rescheduleBooking = async (
                     );
                 }
 
+                await validateBookingResources(nextResources, session);
                 const allActiveResources = await toResourceSpecMap(session);
                 await acquireResourceLocks(
                     Array.from(allActiveResources.keys()),
@@ -1145,15 +1177,13 @@ export const rescheduleBooking = async (
                 const simulation = simulateCascade(
                     {
                         id: target._id.toString(),
-                        patientReference: target.patientReference,
-                        surgeryName: target.surgeryName,
-                        theatreId: target.theatreId.toString(),
-                        surgeonId: target.surgeonId.toString(),
-                        anaesthetistId: target.anaesthetistId.toString(),
-                        equipmentKitId: target.equipmentKitId.toString(),
+                        patientReference:
+                            input.patientReference ?? target.patientReference,
+                        surgeryName: input.surgeryName ?? target.surgeryName,
+                        ...nextResources,
                         startMs: input.startTime.getTime(),
                         endMs: input.endTime.getTime(),
-                        priority: target.priority
+                        priority: nextPriority
                     },
                     toScheduledBookings(activeDocs),
                     allActiveResources,
@@ -1182,6 +1212,24 @@ export const rescheduleBooking = async (
                     { _id: target._id, version: input.version },
                     {
                         $set: {
+                            patientReference:
+                                input.patientReference ??
+                                target.patientReference,
+                            surgeryName:
+                                input.surgeryName ?? target.surgeryName,
+                            theatreId: new Types.ObjectId(
+                                nextResources.theatreId
+                            ),
+                            surgeonId: new Types.ObjectId(
+                                nextResources.surgeonId
+                            ),
+                            anaesthetistId: new Types.ObjectId(
+                                nextResources.anaesthetistId
+                            ),
+                            equipmentKitId: new Types.ObjectId(
+                                nextResources.equipmentKitId
+                            ),
+                            priority: nextPriority,
                             startTime: input.startTime,
                             endTime: input.endTime,
                             status: BookingStatus.CONFIRMED

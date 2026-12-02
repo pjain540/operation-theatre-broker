@@ -218,14 +218,15 @@ export const apiRescheduleBooking = async (
     startTime: string,
     endTime: string,
     version: number,
-    dryRun = false
+    dryRun = false,
+    details?: Partial<BookingPayload>
 ): Promise<DryRunResponse | unknown> => {
     const res = await fetch(
         `${API_BASE}/bookings/${bookingId}${dryRun ? "?dryRun=true" : ""}`,
         {
             method: "PATCH",
             headers: buildHeaders(token),
-            body: JSON.stringify({ startTime, endTime, version })
+            body: JSON.stringify({ ...details, startTime, endTime, version })
         }
     );
     if (dryRun) {
