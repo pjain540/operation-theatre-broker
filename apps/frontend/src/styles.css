@@ -36,6 +36,10 @@ body {
 .sidebar {
   width: 240px;
   min-width: 240px;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  overflow-y: auto;
   background: var(--sidebar);
   color: #f8fafc;
   display: flex;

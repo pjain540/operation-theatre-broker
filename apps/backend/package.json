@@ -8,7 +8,8 @@
     "start": "node dist/server.js",
     "test": "tsx --test tests/integration.test.ts",
     "test:watch": "jest --watch",
-    "bootstrap:admin": "tsx src/scripts/bootstrapAdmin.ts"
+    "bootstrap:admin": "tsx src/scripts/bootstrapAdmin.ts",
+    "seed": "tsx src/scripts/seedData.ts"
   },
   "dependencies": {
     "@ot-broker/scheduling-rules": "*"
