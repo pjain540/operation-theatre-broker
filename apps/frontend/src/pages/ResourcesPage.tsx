@@ -21,7 +21,7 @@ const RESOURCE_TABS: Array<"ALL" | ResourceRole> = [
 ];
 
 const ResourcesPage: React.FC = () => {
-    const { token, user } = useAuth();
+    const { token, hasPermission } = useAuth();
     const toast = useToast();
     const queryClient = useQueryClient();
 
@@ -45,10 +45,7 @@ const ResourcesPage: React.FC = () => {
         return list.filter((r) => r.type === activeTab);
     }, [resourcesQuery.data, activeTab]);
 
-    const canWrite =
-        user?.isAdmin ||
-        user?.roles.includes("SCHEDULER") ||
-        user?.roles.includes("EMERGENCY_COORDINATOR");
+    const canWrite = hasPermission("RESOURCES_WRITE");
 
     const handleCreate = async (e: React.FormEvent) => {
         e.preventDefault();

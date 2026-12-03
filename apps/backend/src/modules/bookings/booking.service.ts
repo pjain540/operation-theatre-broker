@@ -19,6 +19,7 @@ import Idempotency, {
 import { generateRequestHash } from "../../utils/canonical.util";
 import { ApiError } from "../../utils/ApiError";
 import { UserRole } from "../users/user.types";
+import { Permission } from "../permissions/permission.types";
 import { appendAuditEvent } from "../audit/audit.service";
 import { AuditEventType } from "../audit/audit.types";
 import { notificationBus } from "../notifications/notification.service";
@@ -42,7 +43,16 @@ export interface ActorContext {
     userId: string;
     roles: UserRole[];
     isAdmin?: boolean;
+    permissions?: Permission[];
 }
+
+const hasEmergencyPower = (actor: ActorContext): boolean => {
+    if (actor.isAdmin) return true;
+    if (actor.permissions) {
+        return actor.permissions.includes(Permission.BOOKINGS_EMERGENCY);
+    }
+    return actor.roles.includes(UserRole.EMERGENCY_COORDINATOR);
+};
 
 export interface IdempotencyInput {
     userId: string;
@@ -379,8 +389,7 @@ export const createBookingHold = async (
 ) => {
     if (
         input.priority === BookingPriority.EMERGENCY &&
-        !actor.isAdmin &&
-        !actor.roles.includes(UserRole.EMERGENCY_COORDINATOR)
+        !hasEmergencyPower(actor)
     ) {
         throw new ApiError(
             403,
@@ -733,8 +742,7 @@ export const createBooking = async (
 ) => {
     if (
         input.priority === BookingPriority.EMERGENCY &&
-        !actor.isAdmin &&
-        !actor.roles.includes(UserRole.EMERGENCY_COORDINATOR)
+        !hasEmergencyPower(actor)
     ) {
         throw new ApiError(
             403,
@@ -774,8 +782,7 @@ export const createBooking = async (
 
         if (
             simulation.bumpedMoves.length > 0 &&
-            !actor.isAdmin &&
-            !actor.roles.includes(UserRole.EMERGENCY_COORDINATOR)
+            !hasEmergencyPower(actor)
         ) {
             throw new ApiError(
                 403,
@@ -888,8 +895,7 @@ export const createBooking = async (
 
                 if (
                     simulation.bumpedMoves.length > 0 &&
-                    !actor.isAdmin &&
-                    !actor.roles.includes(UserRole.EMERGENCY_COORDINATOR)
+                    !hasEmergencyPower(actor)
                 ) {
                     throw new ApiError(
                         403,
@@ -1078,8 +1084,7 @@ export const rescheduleBooking = async (
     const nextPriority = input.priority ?? existing.priority;
     if (
         nextPriority === BookingPriority.EMERGENCY &&
-        !actor.isAdmin &&
-        !actor.roles.includes(UserRole.EMERGENCY_COORDINATOR)
+        !hasEmergencyPower(actor)
     ) {
         throw new ApiError(
             403,
@@ -1199,8 +1204,7 @@ export const rescheduleBooking = async (
 
                 if (
                     simulation.bumpedMoves.length > 0 &&
-                    !actor.isAdmin &&
-                    !actor.roles.includes(UserRole.EMERGENCY_COORDINATOR)
+                    !hasEmergencyPower(actor)
                 ) {
                     throw new ApiError(
                         403,

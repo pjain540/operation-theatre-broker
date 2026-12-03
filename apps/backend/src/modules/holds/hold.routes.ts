@@ -1,10 +1,10 @@
 import { Router } from "express";
 
 import authenticate from "../../middleware/auth.middleware";
-import authorize from "../../middleware/role.middleware";
+import requirePermission from "../../middleware/permission.middleware";
 import validate from "../../middleware/validate.middleware";
 import { writeLimiter } from "../../middleware/rateLimit.middleware";
-import { UserRole } from "../users/user.types";
+import { Permission } from "../permissions/permission.types";
 import {
     confirmHoldSchema,
     createBookingSchema
@@ -49,7 +49,7 @@ router.post(
     "/",
     authenticate,
     writeLimiter,
-    authorize(UserRole.SCHEDULER, UserRole.EMERGENCY_COORDINATOR),
+    requirePermission(Permission.HOLDS_WRITE),
     validate(createBookingSchema),
     createHold
 );
@@ -80,7 +80,7 @@ router.post(
     "/:id/confirm",
     authenticate,
     writeLimiter,
-    authorize(UserRole.SCHEDULER, UserRole.EMERGENCY_COORDINATOR),
+    requirePermission(Permission.HOLDS_WRITE),
     validate(confirmHoldSchema),
     confirmHold
 );

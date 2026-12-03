@@ -4,7 +4,9 @@ import {
     AuthUser,
     BookingDto,
     DryRunResponse,
+    Permission,
     ResourceDto,
+    RolePermissionsMatrixDto,
     UserDto,
     UserRole
 } from "../types/api";
@@ -363,4 +365,55 @@ export const apiFetchAuditEvents = async (
     });
     const parsed = await parseJson<{ data: AuditEventDto[] }>(res);
     return parsed.data;
+};
+
+export const apiFetchMyPermissions = async (
+    token: string
+): Promise<Permission[]> => {
+    const res = await fetch(`${API_BASE}/permissions/me`, {
+        headers: buildHeaders(token)
+    });
+    const parsed = await parseJson<{ data: { permissions: Permission[] } }>(
+        res
+    );
+    return parsed.data.permissions;
+};
+
+export const apiFetchAllPermissions = async (
+    token: string
+): Promise<RolePermissionsMatrixDto> => {
+    const res = await fetch(`${API_BASE}/permissions`, {
+        headers: buildHeaders(token)
+    });
+    const parsed = await parseJson<{ data: RolePermissionsMatrixDto }>(res);
+    return parsed.data;
+};
+
+export const apiUpdateRolePermissions = async (
+    token: string,
+    role: UserRole,
+    permissions: Permission[]
+): Promise<{ role: UserRole; permissions: Permission[] }> => {
+    const res = await fetch(`${API_BASE}/permissions/${role}`, {
+        method: "PATCH",
+        headers: buildHeaders(token),
+        body: JSON.stringify({ permissions })
+    });
+    const parsed = await parseJson<{
+        data: { role: UserRole; permissions: Permission[] };
+    }>(res);
+    return parsed.data;
+};
+
+export const apiResetRolePermissions = async (
+    token: string
+): Promise<Record<UserRole, Permission[]>> => {
+    const res = await fetch(`${API_BASE}/permissions/reset`, {
+        method: "POST",
+        headers: buildHeaders(token)
+    });
+    const parsed = await parseJson<{
+        data: { rolePermissions: Record<UserRole, Permission[]> };
+    }>(res);
+    return parsed.data.rolePermissions;
 };

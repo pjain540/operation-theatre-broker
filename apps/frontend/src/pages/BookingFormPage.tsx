@@ -21,7 +21,7 @@ const BookingFormPage: React.FC = () => {
     const { id } = useParams<{ id?: string }>();
     const isEdit = Boolean(id);
     const navigate = useNavigate();
-    const { token, user, hospitalTimeZone } = useAuth();
+    const { token, hospitalTimeZone, hasPermission } = useAuth();
     const toast = useToast();
     const queryClient = useQueryClient();
 
@@ -396,10 +396,7 @@ const BookingFormPage: React.FC = () => {
                             >
                                 <option value="ELECTIVE">ELECTIVE</option>
                                 <option value="URGENT">URGENT</option>
-                                {(user?.isAdmin ||
-                                    user?.roles.includes(
-                                        "EMERGENCY_COORDINATOR"
-                                    )) && (
+                                {hasPermission("BOOKINGS_EMERGENCY") && (
                                     <option value="EMERGENCY">EMERGENCY</option>
                                 )}
                             </select>

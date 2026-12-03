@@ -5,6 +5,7 @@ import jwt from "jsonwebtoken";
 import { ApiError } from "../utils/ApiError";
 import { JwtPayload } from "../modules/auth/auth.types";
 import User from "../modules/users/models/User.model";
+import { getEffectivePermissions } from "../modules/permissions/permission.service";
 import logger from "../utils/logger";
 
 const authenticate: RequestHandler = async (
@@ -41,10 +42,16 @@ const authenticate: RequestHandler = async (
             throw new ApiError(401, "User is invalid or inactive");
         }
 
+        const permissions = await getEffectivePermissions(
+            user.roles,
+            user.isAdmin
+        );
+
         req.user = {
             userId: user._id.toString(),
             roles: user.roles,
-            isAdmin: user.isAdmin
+            isAdmin: user.isAdmin,
+            permissions
         };
 
         next();

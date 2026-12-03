@@ -8,7 +8,7 @@ import { RefreshButton } from "../components/RefreshButton";
 type HoldFilter = "ALL" | "HELD" | "EXPIRED" | "CONFIRMED";
 
 const HoldsPage: React.FC = () => {
-    const { token, user, hospitalTimeZone } = useAuth();
+    const { token, hospitalTimeZone, hasPermission } = useAuth();
     const toast = useToast();
     const queryClient = useQueryClient();
 
@@ -44,9 +44,7 @@ const HoldsPage: React.FC = () => {
               }).format(new Date(iso))
             : "—";
 
-    const canWrite =
-        user?.roles.includes("SCHEDULER") ||
-        user?.roles.includes("EMERGENCY_COORDINATOR");
+    const canWrite = hasPermission("HOLDS_WRITE");
 
     const handleConfirm = async (id: string, version: number) => {
         if (!token) return;

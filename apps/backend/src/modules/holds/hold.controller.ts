@@ -55,7 +55,8 @@ export const createHold = async (
             {
                 userId: req.user.userId,
                 roles: req.user.roles,
-                isAdmin: req.user.isAdmin
+                isAdmin: req.user.isAdmin,
+                permissions: req.user.permissions
             },
             {
                 userId: req.user.userId,
@@ -88,7 +89,8 @@ export const confirmHold = async (
             {
                 userId: req.user.userId,
                 roles: req.user.roles,
-                isAdmin: req.user.isAdmin
+                isAdmin: req.user.isAdmin,
+                permissions: req.user.permissions
             },
             expectedVersion
         );

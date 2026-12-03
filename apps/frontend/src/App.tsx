@@ -19,6 +19,7 @@ const ResourcesPage = lazy(() => import("./pages/ResourcesPage"));
 const HoldsPage = lazy(() => import("./pages/HoldsPage"));
 const AuditPage = lazy(() => import("./pages/AuditPage"));
 const UsersPage = lazy(() => import("./pages/UsersPage"));
+const PermissionsPage = lazy(() => import("./pages/PermissionsPage"));
 
 const queryClient = new QueryClient({
     defaultOptions: {
@@ -32,16 +33,13 @@ const queryClient = new QueryClient({
 const ProtectedLayout: React.FC<{ children: React.ReactNode }> = ({
     children
 }) => {
-    const { user, logout } = useAuth();
-    const isAuditor = Boolean(
-        user?.roles.includes("AUDITOR") || user?.isAdmin
-    );
+    const { user, hasPermission, logout } = useAuth();
+    const isAuditor =
+        hasPermission("AUDIT_READ") || hasPermission("AUDIT_VERIFY");
     const isAdmin = Boolean(user?.isAdmin);
-    const canWrite = Boolean(
-        user?.isAdmin ||
-            user?.roles.includes("SCHEDULER") ||
-            user?.roles.includes("EMERGENCY_COORDINATOR")
-    );
+    const canWrite =
+        hasPermission("BOOKINGS_WRITE") ||
+        hasPermission("BOOKINGS_EMERGENCY");
 
     const initials = (user?.name ?? "U")
         .split(" ")
@@ -113,14 +111,24 @@ const ProtectedLayout: React.FC<{ children: React.ReactNode }> = ({
                             </NavLink>
                         )}
                         {isAdmin && (
-                            <NavLink
-                                to="/users"
-                                className={({ isActive }) =>
-                                    `nav-item ${isActive ? "active" : ""}`
-                                }
-                            >
-                                User Management
-                            </NavLink>
+                            <>
+                                <NavLink
+                                    to="/users"
+                                    className={({ isActive }) =>
+                                        `nav-item ${isActive ? "active" : ""}`
+                                    }
+                                >
+                                    User Management
+                                </NavLink>
+                                <NavLink
+                                    to="/permissions"
+                                    className={({ isActive }) =>
+                                        `nav-item ${isActive ? "active" : ""}`
+                                    }
+                                >
+                                    Permissions
+                                </NavLink>
+                            </>
                         )}
                     </nav>
                 </div>
@@ -158,10 +166,9 @@ const ProtectedLayout: React.FC<{ children: React.ReactNode }> = ({
 };
 
 const AppRoutes: React.FC = () => {
-    const { token, user } = useAuth();
-    const isAuditor = Boolean(
-        user?.roles.includes("AUDITOR") || user?.isAdmin
-    );
+    const { token, user, hasPermission } = useAuth();
+    const isAuditor =
+        hasPermission("AUDIT_READ") || hasPermission("AUDIT_VERIFY");
     const isAdmin = Boolean(user?.isAdmin);
 
     const wrap = (el: React.ReactNode) =>
@@ -207,6 +214,18 @@ const AppRoutes: React.FC = () => {
                             token && isAdmin ? (
                                 <ProtectedLayout>
                                     <UsersPage />
+                                </ProtectedLayout>
+                            ) : (
+                                <Navigate to="/dashboard" replace />
+                            )
+                        }
+                    />
+                    <Route
+                        path="/permissions"
+                        element={
+                            token && isAdmin ? (
+                                <ProtectedLayout>
+                                    <PermissionsPage />
                                 </ProtectedLayout>
                             ) : (
                                 <Navigate to="/dashboard" replace />

@@ -5,6 +5,7 @@ import crypto from "crypto";
 
 import User from "../users/models/User.model";
 import { UserRole } from "../users/user.types";
+import { getEffectivePermissions } from "../permissions/permission.service";
 import { ApiError } from "../../utils/ApiError";
 import logger from "../../utils/logger";
 import jwt from "jsonwebtoken";
@@ -103,6 +104,11 @@ export const loginUser = async (
             userId: user._id.toString()
         });
 
+        const permissions = await getEffectivePermissions(
+            user.roles,
+            user.isAdmin
+        );
+
         res.status(200).json({
             success: true,
             message: "Login successful",
@@ -113,7 +119,8 @@ export const loginUser = async (
                     name: user.name,
                     email: user.email,
                     roles: user.roles,
-                    isAdmin: user.isAdmin
+                    isAdmin: user.isAdmin,
+                    permissions
                 }
             }
         });

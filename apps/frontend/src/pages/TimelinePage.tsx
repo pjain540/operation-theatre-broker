@@ -27,7 +27,8 @@ const TIMEZONES = [
 ];
 
 const TimelinePage: React.FC = () => {
-    const { token, user, hospitalTimeZone, setHospitalTimeZone } = useAuth();
+    const { token, hospitalTimeZone, setHospitalTimeZone, hasPermission } =
+        useAuth();
     const toast = useToast();
     const queryClient = useQueryClient();
     const streamStatus = useRealtimeStream(token);
@@ -145,9 +146,8 @@ const TimelinePage: React.FC = () => {
     };
 
     const canWrite =
-        user?.isAdmin ||
-        user?.roles.includes("SCHEDULER") ||
-        user?.roles.includes("EMERGENCY_COORDINATOR");
+        hasPermission("BOOKINGS_WRITE") ||
+        hasPermission("BOOKINGS_EMERGENCY");
 
     return (
         <div>

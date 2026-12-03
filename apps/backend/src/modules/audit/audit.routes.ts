@@ -1,9 +1,9 @@
 import { Router } from "express";
 
 import authenticate from "../../middleware/auth.middleware";
-import authorize from "../../middleware/role.middleware";
+import requirePermission from "../../middleware/permission.middleware";
 import validate from "../../middleware/validate.middleware";
-import { UserRole } from "../users/user.types";
+import { Permission } from "../permissions/permission.types";
 import { getAuditEvents, verifyAudit } from "./audit.controller";
 import { verifyAuditSchema } from "./audit.schema";
 
@@ -30,7 +30,7 @@ const router = Router();
 router.get(
     "/verify",
     authenticate,
-    authorize(UserRole.AUDITOR),
+    requirePermission(Permission.AUDIT_VERIFY),
     validate(verifyAuditSchema),
     verifyAudit
 );
@@ -55,7 +55,7 @@ router.get(
 router.get(
     "/",
     authenticate,
-    authorize(UserRole.AUDITOR),
+    requirePermission(Permission.AUDIT_READ),
     getAuditEvents
 );
 

@@ -15,6 +15,7 @@ import bookingRoutes from "./modules/bookings/booking.routes";
 import holdRoutes from "./modules/holds/hold.routes";
 import auditRoutes from "./modules/audit/audit.routes";
 import notificationRoutes from "./modules/notifications/notification.routes";
+import permissionRoutes from "./modules/permissions/permission.routes";
 
 const app: Express = express();
 
@@ -69,6 +70,7 @@ app.use("/api/v1/bookings", bookingRoutes);
 app.use("/api/v1/holds", holdRoutes);
 app.use("/api/v1/audit", auditRoutes);
 app.use("/api/v1/events", notificationRoutes);
+app.use("/api/v1/permissions", permissionRoutes);
 
 app.use(errorMiddleware);
 

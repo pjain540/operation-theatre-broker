@@ -2,16 +2,19 @@ import React, {
     createContext,
     useCallback,
     useContext,
+    useEffect,
     useMemo,
     useState
 } from "react";
-import { AuthUser } from "../types/api";
+import { apiFetchMyPermissions } from "../api/client";
+import { AuthUser, Permission } from "../types/api";
 
 interface AuthContextValue {
     token: string | null;
     user: AuthUser | null;
     hospitalTimeZone: string;
     setHospitalTimeZone: (tz: string) => void;
+    hasPermission: (perm: Permission) => boolean;
     login: (token: string, user: AuthUser) => void;
     logout: () => void;
 }
@@ -41,10 +44,56 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         () => localStorage.getItem(STORAGE_TZ_KEY) || "UTC"
     );
 
+    useEffect(() => {
+        if (!token || !user) return;
+        let cancelled = false;
+        void apiFetchMyPermissions(token)
+            .then((permissions) => {
+                if (cancelled) return;
+                setUser((prev) => {
+                    if (!prev) return prev;
+                    const updated = { ...prev, permissions };
+                    localStorage.setItem(
+                        STORAGE_USER_KEY,
+                        JSON.stringify(updated)
+                    );
+                    return updated;
+                });
+            })
+            .catch(() => {
+                // Ignore transient errors on background permission sync.
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [token]);
+
     const setHospitalTimeZone = useCallback((tz: string) => {
         localStorage.setItem(STORAGE_TZ_KEY, tz);
         setTzState(tz);
     }, []);
+
+    const hasPermission = useCallback(
+        (perm: Permission): boolean => {
+            if (!user) return false;
+            if (user.isAdmin) return true;
+            if (user.permissions) {
+                return user.permissions.includes(perm);
+            }
+            // Fallback before permissions sync completes
+            if (perm === "AUDIT_READ" || perm === "AUDIT_VERIFY") {
+                return user.roles.includes("AUDITOR");
+            }
+            if (perm === "BOOKINGS_EMERGENCY") {
+                return user.roles.includes("EMERGENCY_COORDINATOR");
+            }
+            return (
+                user.roles.includes("SCHEDULER") ||
+                user.roles.includes("EMERGENCY_COORDINATOR")
+            );
+        },
+        [user]
+    );
 
     const login = useCallback((newToken: string, newUser: AuthUser) => {
         localStorage.setItem(STORAGE_TOKEN_KEY, newToken);
@@ -66,10 +115,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
             user,
             hospitalTimeZone,
             setHospitalTimeZone,
+            hasPermission,
             login,
             logout
         }),
-        [token, user, hospitalTimeZone, setHospitalTimeZone, login, logout]
+        [
+            token,
+            user,
+            hospitalTimeZone,
+            setHospitalTimeZone,
+            hasPermission,
+            login,
+            logout
+        ]
     );
 
     return (

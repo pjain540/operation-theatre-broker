@@ -21,7 +21,7 @@ const STATUS_TABS: Array<"ALL" | BookingStatus> = [
 ];
 
 const BookingsPage: React.FC = () => {
-    const { token, user, hospitalTimeZone } = useAuth();
+    const { token, hospitalTimeZone, hasPermission } = useAuth();
     const toast = useToast();
     const queryClient = useQueryClient();
 
@@ -80,8 +80,8 @@ const BookingsPage: React.FC = () => {
         }).format(new Date(iso));
 
     const canWrite =
-        user?.roles.includes("SCHEDULER") ||
-        user?.roles.includes("EMERGENCY_COORDINATOR");
+        hasPermission("BOOKINGS_WRITE") ||
+        hasPermission("BOOKINGS_EMERGENCY");
 
     const handleCancel = async (id: string, version: number) => {
         if (!token) return;

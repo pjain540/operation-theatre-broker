@@ -66,7 +66,8 @@ export const createBooking = async (
             {
                 userId: req.user.userId,
                 roles: req.user.roles,
-                isAdmin: req.user.isAdmin
+                isAdmin: req.user.isAdmin,
+                permissions: req.user.permissions
             },
             {
                 dryRun,
@@ -140,7 +141,8 @@ export const rescheduleBooking = async (
             {
                 userId: req.user.userId,
                 roles: req.user.roles,
-                isAdmin: req.user.isAdmin
+                isAdmin: req.user.isAdmin,
+                permissions: req.user.permissions
             },
             dryRun
         );
@@ -168,7 +170,8 @@ export const cancelBooking = async (
             {
                 userId: req.user.userId,
                 roles: req.user.roles,
-                isAdmin: req.user.isAdmin
+                isAdmin: req.user.isAdmin,
+                permissions: req.user.permissions
             }
         );
 

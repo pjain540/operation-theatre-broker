@@ -7,12 +7,30 @@ import {
 
 export type UserRole = "SCHEDULER" | "EMERGENCY_COORDINATOR" | "AUDITOR";
 
+export type Permission =
+    | "BOOKINGS_READ"
+    | "BOOKINGS_WRITE"
+    | "BOOKINGS_EMERGENCY"
+    | "HOLDS_WRITE"
+    | "RESOURCES_READ"
+    | "RESOURCES_WRITE"
+    | "AUDIT_READ"
+    | "AUDIT_VERIFY";
+
 export interface AuthUser {
     id: string;
     name: string;
     email: string;
     roles: UserRole[];
     isAdmin?: boolean;
+    permissions?: Permission[];
+}
+
+export interface RolePermissionsMatrixDto {
+    allPermissions: Permission[];
+    descriptions: Record<Permission, string>;
+    defaults: Record<UserRole, Permission[]>;
+    rolePermissions: Record<UserRole, Permission[]>;
 }
 
 export interface UserDto {

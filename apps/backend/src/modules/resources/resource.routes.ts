@@ -7,14 +7,14 @@ import {
 } from "./resource.controller";
 import validate from "../../middleware/validate.middleware";
 import authenticate from "../../middleware/auth.middleware";
-import authorize from "../../middleware/role.middleware";
+import requirePermission from "../../middleware/permission.middleware";
 import {
     createResourceSchema,
     getResourceByIdSchema,
     getResourcesSchema,
     updateResourceSchema
 } from "./resource.schema";
-import { UserRole } from "../users/user.types";
+import { Permission } from "../permissions/permission.types";
 
 const router = Router();
 
@@ -53,7 +53,7 @@ const router = Router();
 router.post(
     "/",
     authenticate,
-    authorize(UserRole.SCHEDULER, UserRole.EMERGENCY_COORDINATOR),
+    requirePermission(Permission.RESOURCES_WRITE),
     validate(createResourceSchema),
     createResource
 );
@@ -61,7 +61,7 @@ router.post(
 router.get(
     "/",
     authenticate,
-    authorize(UserRole.SCHEDULER, UserRole.EMERGENCY_COORDINATOR, UserRole.AUDITOR),
+    requirePermission(Permission.RESOURCES_READ),
     validate(getResourcesSchema),
     getResources
 );
@@ -103,7 +103,7 @@ router.get(
 router.patch(
     "/:resourceId",
     authenticate,
-    authorize(UserRole.SCHEDULER, UserRole.EMERGENCY_COORDINATOR),
+    requirePermission(Permission.RESOURCES_WRITE),
     validate(updateResourceSchema),
     updateResource
 );
@@ -111,7 +111,7 @@ router.patch(
 router.get(
     "/:resourceId",
     authenticate,
-    authorize(UserRole.SCHEDULER, UserRole.EMERGENCY_COORDINATOR),
+    requirePermission(Permission.RESOURCES_READ),
     validate(getResourceByIdSchema),
     getResourceById
 );

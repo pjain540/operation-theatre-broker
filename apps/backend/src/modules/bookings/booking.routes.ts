@@ -14,9 +14,9 @@ import {
 
 import validate from "../../middleware/validate.middleware";
 import authenticate from "../../middleware/auth.middleware";
-import authorize from "../../middleware/role.middleware";
+import requirePermission from "../../middleware/permission.middleware";
 import { writeLimiter } from "../../middleware/rateLimit.middleware";
-import { UserRole } from "../users/user.types";
+import { Permission } from "../permissions/permission.types";
 
 const router = Router();
 
@@ -76,11 +76,7 @@ const router = Router();
 router.get(
     "/",
     authenticate,
-    authorize(
-        UserRole.SCHEDULER,
-        UserRole.EMERGENCY_COORDINATOR,
-        UserRole.AUDITOR
-    ),
+    requirePermission(Permission.BOOKINGS_READ),
     getBookings
 );
 
@@ -88,7 +84,7 @@ router.post(
     "/",
     authenticate,
     writeLimiter,
-    authorize(UserRole.SCHEDULER, UserRole.EMERGENCY_COORDINATOR),
+    requirePermission(Permission.BOOKINGS_WRITE, Permission.BOOKINGS_EMERGENCY),
     validate(createBookingSchema),
     createBooking
 );
@@ -133,7 +129,7 @@ router.patch(
     "/:id",
     authenticate,
     writeLimiter,
-    authorize(UserRole.SCHEDULER, UserRole.EMERGENCY_COORDINATOR),
+    requirePermission(Permission.BOOKINGS_WRITE, Permission.BOOKINGS_EMERGENCY),
     validate(rescheduleBookingSchema),
     rescheduleBooking
 );
@@ -166,7 +162,7 @@ router.post(
     "/:id/cancel",
     authenticate,
     writeLimiter,
-    authorize(UserRole.SCHEDULER, UserRole.EMERGENCY_COORDINATOR),
+    requirePermission(Permission.BOOKINGS_WRITE, Permission.BOOKINGS_EMERGENCY),
     validate(cancelBookingSchema),
     cancelBooking
 );
